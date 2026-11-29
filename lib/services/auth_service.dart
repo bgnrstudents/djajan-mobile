@@ -8,6 +8,7 @@ import '../config/api_config.dart';
 import 'api_service.dart';
 import 'cart_service.dart';
 import 'favorite_service.dart';
+import 'local_database_service.dart';
 
 enum AuthRole { pelanggan, umkm }
 
@@ -37,6 +38,8 @@ class GoogleSignInResult {
 class AuthService extends ChangeNotifier {
   static const _tokenKey = 'djajan_auth_token';
   static const _roleKey = 'djajan_auth_role';
+  static const _emailKey = 'djajan_auth_email';
+  static const _namaKey = 'djajan_auth_nama';
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     clientId: kIsWeb ? ApiConfig.googleServerClientId : null,
@@ -73,7 +76,7 @@ class AuthService extends ChangeNotifier {
       final sessionData = Map<String, dynamic>.from(data as Map);
       sessionData['token'] = token;
       sessionData['role'] = roleName;
-      return await _setSession(sessionData);
+      return await _setSession(sessionData, logActivity: false);
     } on ApiException catch (error) {
       if (error.code == 'network_error' || error.code == 'server_error') {
         rethrow;
@@ -104,12 +107,18 @@ class AuthService extends ChangeNotifier {
 
   Future<AuthSession> switchToUmkm() async {
     final data = await ApiService.post('pelanggan/mode_umkm', {});
-    return await _setSession(data as Map<String, dynamic>);
+    return await _setSession(
+      data as Map<String, dynamic>,
+      action: 'switch_role',
+    );
   }
 
   Future<AuthSession> switchToCustomer() async {
     final data = await ApiService.post('pelanggan/mode_pelanggan', {});
-    return await _setSession(data as Map<String, dynamic>);
+    return await _setSession(
+      data as Map<String, dynamic>,
+      action: 'switch_role',
+    );
   }
 
   Future<AuthSession> login(String identifier, String password) async {
@@ -150,6 +159,11 @@ class AuthService extends ChangeNotifier {
           'password': password,
           'password_confirmation': passwordConfirmation,
         });
+        await LocalDatabaseService().saveRegisteredUser(
+          nama: nama,
+          email: email,
+          noTelp: noTelp,
+        );
         return data;
       });
     } catch (_) {
@@ -173,6 +187,12 @@ class AuthService extends ChangeNotifier {
         'password_confirmation': passwordConfirmation,
       });
       final map = Map<String, dynamic>.from(data as Map);
+      await LocalDatabaseService().saveRegisteredUser(
+        nama: nama,
+        email: email,
+        noTelp: noTelp,
+        remoteId: map['id_pelanggan']?.toString(),
+      );
       if (map['requires_otp'] == true) {
         return GoogleSignInResult(
           requiresOtp: true,
@@ -251,7 +271,7 @@ class AuthService extends ChangeNotifier {
             idToken: idToken,
           );
         }
-        final session = await _setSession(map);
+        final session = await _setSession(map, action: 'google_login');
         return GoogleSignInResult(session: session);
       } on ApiException {
         rethrow;
@@ -272,7 +292,10 @@ class AuthService extends ChangeNotifier {
         'id_token': idToken,
         'otp': otp.trim(),
       });
-      return await _setSession(Map<String, dynamic>.from(data as Map));
+      return await _setSession(
+        Map<String, dynamic>.from(data as Map),
+        action: 'google_login',
+      );
     });
   }
 
@@ -315,7 +338,13 @@ class AuthService extends ChangeNotifier {
         await ApiService.post(endpoint, {});
       }
     } finally {
-      await _googleSignIn.signOut();
+      await LocalDatabaseService().logLogout(
+        email: _session?.data['email']?.toString(),
+        role: _session?.role.name,
+      );
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
       FavoriteService().clear();
       await _clearSession();
     }
@@ -336,7 +365,11 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<AuthSession> _setSession(Map<String, dynamic> data) async {
+  Future<AuthSession> _setSession(
+    Map<String, dynamic> data, {
+    String action = 'login',
+    bool logActivity = true,
+  }) async {
     final role = data['role'] == 'umkm' ? AuthRole.umkm : AuthRole.pelanggan;
     final token = data['token']?.toString();
     if (token == null || token.isEmpty) {
@@ -344,7 +377,12 @@ class AuthService extends ChangeNotifier {
     }
     ApiService.setToken(token);
     _session = AuthSession(role: role, data: data);
-    await _saveSession(token, role);
+    await _saveSession(token, role, data: data);
+    await LocalDatabaseService().saveLoginSession(
+      data,
+      action: action,
+      logActivity: logActivity,
+    );
     if (role == AuthRole.pelanggan) {
       await CartService().loadForCustomer(
         data['id_pelanggan']?.toString() ?? '',
@@ -353,10 +391,25 @@ class AuthService extends ChangeNotifier {
     return _session!;
   }
 
-  Future<void> _saveSession(String token, AuthRole role) async {
+  Future<void> _saveSession(
+    String token,
+    AuthRole role, {
+    Map<String, dynamic>? data,
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_tokenKey, token);
     await preferences.setString(_roleKey, role.name);
+    final email = data?['email']?.toString().trim();
+    if (email != null && email.isNotEmpty) {
+      await preferences.setString(_emailKey, email);
+    }
+    final nama =
+        (data?['nama'] ?? data?['nama_pemilik'] ?? data?['nama_umkm'])
+            ?.toString()
+            .trim();
+    if (nama != null && nama.isNotEmpty) {
+      await preferences.setString(_namaKey, nama);
+    }
   }
 
   Future<void> _clearSession() async {
@@ -365,6 +418,8 @@ class AuthService extends ChangeNotifier {
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_tokenKey);
     await preferences.remove(_roleKey);
+    await preferences.remove(_emailKey);
+    await preferences.remove(_namaKey);
     notifyListeners();
   }
 

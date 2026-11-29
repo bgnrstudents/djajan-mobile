@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -689,19 +691,48 @@ class _EmailOtpDialog extends StatefulWidget {
 }
 
 class _EmailOtpDialogState extends State<_EmailOtpDialog> {
+  static const int _resendCooldownSeconds = 30;
+
   final TextEditingController _otpCtrl = TextEditingController();
   bool _verifying = false;
   bool _resending = false;
+  int _resendRemaining = _resendCooldownSeconds;
+  Timer? _resendTimer;
   String? _errorMsg;
   String? _infoMsg;
 
   @override
+  void initState() {
+    super.initState();
+    _startResendCooldown();
+  }
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendRemaining = _resendCooldownSeconds);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendRemaining <= 1) {
+        timer.cancel();
+        setState(() => _resendRemaining = 0);
+      } else {
+        setState(() => _resendRemaining--);
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _resendTimer?.cancel();
     _otpCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _handleResend() async {
+    if (_verifying || _resending || _resendRemaining > 0) return;
     setState(() {
       _resending = true;
       _errorMsg = null;
@@ -710,6 +741,7 @@ class _EmailOtpDialogState extends State<_EmailOtpDialog> {
     try {
       await widget.onResend();
       if (!mounted) return;
+      _startResendCooldown();
       setState(() => _infoMsg = 'Kode OTP baru telah dikirim ke email Anda.');
     } on ApiException catch (e) {
       if (mounted) setState(() => _errorMsg = e.pesan);
@@ -821,9 +853,15 @@ class _EmailOtpDialogState extends State<_EmailOtpDialog> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: _verifying || _resending ? null : _handleResend,
+              onPressed: _verifying || _resending || _resendRemaining > 0
+                  ? null
+                  : _handleResend,
               child: Text(
-                _resending ? 'Mengirim...' : 'Kirim Ulang OTP',
+                _resending
+                    ? 'Mengirim...'
+                    : (_resendRemaining > 0
+                          ? 'Kirim Ulang OTP (${_resendRemaining}d)'
+                          : 'Kirim Ulang OTP'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),

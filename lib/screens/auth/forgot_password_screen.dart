@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,9 +30,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String _sentToEmail = '';
   String? _noticeMessage;
   AuthNoticeTone _noticeTone = AuthNoticeTone.error;
+  static const int _resendCooldownSeconds = 30;
+  int _resendRemaining = 0;
+  Timer? _resendTimer;
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendRemaining = _resendCooldownSeconds);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendRemaining <= 1) {
+        timer.cancel();
+        setState(() => _resendRemaining = 0);
+      } else {
+        setState(() => _resendRemaining--);
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _emailController.dispose();
     _otpController.dispose();
     _passwordController.dispose();
@@ -82,6 +105,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _noticeMessage = 'Kode OTP 6 digit telah dikirim ke $email.';
         _noticeTone = AuthNoticeTone.info;
       });
+      _startResendCooldown();
     } on ApiException catch (e) {
       if (mounted) {
         _showNotice(e.pesan, AuthNoticeTone.error);
@@ -126,7 +150,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _resendOtp() async {
-    if (_loading || _sentToEmail.isEmpty) return;
+    if (_loading || _resendRemaining > 0 || _sentToEmail.isEmpty) return;
     setState(() {
       _loading = true;
       _noticeMessage = null;
@@ -135,6 +159,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       await ApiService.postJson('password/forgot', {'email': _sentToEmail});
       if (!mounted) return;
+      _startResendCooldown();
       _showNotice(
         'Kode verifikasi baru telah dikirim ulang ke $_sentToEmail.',
         AuthNoticeTone.info,
@@ -383,9 +408,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
               ),
               TextButton.icon(
-                onPressed: _loading ? null : _resendOtp,
+                onPressed: _loading || _resendRemaining > 0
+                    ? null
+                    : _resendOtp,
                 icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Kirim Ulang Kode'),
+                label: Text(
+                  _resendRemaining > 0
+                      ? 'Kirim Ulang (${_resendRemaining}d)'
+                      : 'Kirim Ulang Kode',
+                ),
                 style: TextButton.styleFrom(
                   foregroundColor: AuthStyle.primary,
                   padding: const EdgeInsets.symmetric(
