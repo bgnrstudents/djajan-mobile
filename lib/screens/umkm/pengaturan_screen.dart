@@ -106,6 +106,28 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     return 'Pembayaran dilakukan saat pesanan sampai';
   }
 
+  Future<void> _bukaEditRekening() async {
+    final profile = context.read<UmkmDataService>().profile;
+    final hasil = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditRekeningSheet(
+        initialBankNama: profile.bankNama,
+        initialNoRekening: profile.noRekening,
+        initialAtasNama: profile.atasNama,
+      ),
+    );
+    if (hasil != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hasil),
+          backgroundColor: const Color(0xFF16A34A),
+        ),
+      );
+    }
+  }
+
   Future<void> _pilihSkemaPO() async {
     final pilihan = await showModalBottomSheet<String>(
       context: context,
@@ -1851,6 +1873,50 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                 ),
                 onTap: _pilihSkemaPO,
               ),
+              const Divider(height: 1, color: Color(0xFFF1F3F1)),
+              _actionRow(
+                icon: Icons.account_balance_outlined,
+                title: 'Rekening Bank Pencairan',
+                subtitle: (profile.noRekening.isNotEmpty && profile.bankNama.isNotEmpty)
+                    ? '${profile.bankNama} • ${profile.noRekening}'
+                    : 'Atur rekening tujuan tarik saldo',
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (profile.noRekening.isNotEmpty && profile.bankNama.isNotEmpty)
+                        ? const Color(0xFFF0FDF4)
+                        : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        (profile.noRekening.isNotEmpty && profile.bankNama.isNotEmpty)
+                            ? 'Tersimpan'
+                            : 'Belum Diatur',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: (profile.noRekening.isNotEmpty && profile.bankNama.isNotEmpty)
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: OC.muted,
+                      ),
+                    ],
+                  ),
+                ),
+                onTap: _bukaEditRekening,
+              ),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -2802,6 +2868,226 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
               : const Text('Simpan'),
         ),
       ],
+    );
+  }
+}
+
+class _EditRekeningSheet extends StatefulWidget {
+  final String initialBankNama;
+  final String initialNoRekening;
+  final String initialAtasNama;
+
+  const _EditRekeningSheet({
+    required this.initialBankNama,
+    required this.initialNoRekening,
+    required this.initialAtasNama,
+  });
+
+  @override
+  State<_EditRekeningSheet> createState() => _EditRekeningSheetState();
+}
+
+class _EditRekeningSheetState extends State<_EditRekeningSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _bankCtrl;
+  late final TextEditingController _rekCtrl;
+  late final TextEditingController _atasNamaCtrl;
+  bool _saving = false;
+
+  static const _bankPopuler = ['BRI', 'BCA', 'BNI', 'Mandiri', 'BSI', 'SeaBank'];
+
+  @override
+  void initState() {
+    super.initState();
+    _bankCtrl = TextEditingController(text: widget.initialBankNama);
+    _rekCtrl = TextEditingController(text: widget.initialNoRekening);
+    _atasNamaCtrl = TextEditingController(text: widget.initialAtasNama);
+  }
+
+  @override
+  void dispose() {
+    _bankCtrl.dispose();
+    _rekCtrl.dispose();
+    _atasNamaCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _simpan() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      final bankNama = _bankCtrl.text.trim();
+      final pesan = await context.read<UmkmDataService>().simpanRekening(
+            bankKode: bankNama.toLowerCase().replaceAll(' ', '_'),
+            bankNama: bankNama,
+            noRekening: _rekCtrl.text.trim(),
+            atasNama: _atasNamaCtrl.text.trim(),
+          );
+      if (mounted) Navigator.pop(context, pesan);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.pesan), backgroundColor: OC.danger),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan rekening: $e'),
+          backgroundColor: OC.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomPad),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD6DDD7),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const Text(
+                  'Rekening Bank Pencairan',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: OC.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Rekening ini digunakan admin untuk mentransfer saldo hasil penjualan QRIS.',
+                  style: TextStyle(fontSize: 12.5, color: OC.muted),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: _bankPopuler
+                      .map(
+                        (b) => ChoiceChip(
+                          label: Text(b, style: const TextStyle(fontSize: 12)),
+                          selected:
+                              _bankCtrl.text.trim().toUpperCase() == b.toUpperCase(),
+                          onSelected: (_) => setState(() => _bankCtrl.text = b),
+                          selectedColor: const Color(0xFFEAF3EC),
+                          labelStyle: TextStyle(
+                            color: _bankCtrl.text.trim().toUpperCase() ==
+                                    b.toUpperCase()
+                                ? OC.primary
+                                : OC.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _bankCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Bank / E-Wallet',
+                    hintText: 'Contoh: BRI, BCA, Mandiri',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama bank wajib diisi'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _rekCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: 'Nomor Rekening',
+                    hintText: 'Contoh: 1234567890',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  validator: (v) {
+                    final s = (v ?? '').trim();
+                    if (s.isEmpty) return 'Nomor rekening wajib diisi';
+                    if (s.length < 5) return 'Nomor rekening minimal 5 digit';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _atasNamaCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Atas Nama Pemilik Rekening',
+                    hintText: 'Sesuai buku tabungan',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama pemilik rekening wajib diisi'
+                      : null,
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _simpan,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: OC.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Simpan Rekening',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
