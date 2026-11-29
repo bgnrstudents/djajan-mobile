@@ -264,7 +264,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
                   children: [
-                    // --------------- HERO STATUS BANNER ---------------
+
                     Container(
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.all(16),
@@ -423,7 +423,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                       ),
                     ),
 
-                    // --------------- DATA PEMBELI & PENGIRIMAN ---------------
                     KartuPutih(
                       radius: 16,
                       padding: const EdgeInsets.all(16),
@@ -519,12 +518,19 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                             ],
                           ),
                           const Divider(height: 24),
-                          if (pesanan.waktuDibutuhkan != null) ...[
+                          if (pesanan.isPreOrder && pesanan.waktuDibutuhkan != null) ...[
                             _barisInfo(
                               Icons.event_available_outlined,
                               'WAKTU DIBUTUHKAN',
                               tanggalFmt.format(pesanan.waktuDibutuhkan!),
                               extra: _selisihHari(pesanan.waktuDibutuhkan!),
+                            ),
+                            const SizedBox(height: 10),
+                          ] else if (!pesanan.isPreOrder) ...[
+                            _barisInfo(
+                              Icons.access_time_outlined,
+                              'WAKTU PESAN',
+                              tanggalFmt.format(pesanan.tanggalPesan),
                             ),
                             const SizedBox(height: 10),
                           ],
@@ -553,7 +559,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // --------------- INFO DP / SKEMA PO ---------------
                     if (pesanan.nominalDp > 0) ...[
                       Container(
                         padding: const EdgeInsets.all(14),
@@ -664,7 +669,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                       const SizedBox(height: 14),
                     ],
 
-                    // --------------- RINCIAN MENU & TAGIHAN ---------------
                     KartuPutih(
                       radius: 16,
                       padding: const EdgeInsets.all(16),
@@ -1063,7 +1067,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     );
   }
 
-  // ------------------------------------------------------------ helper
   String _inisial(String nama) {
     final bagian = nama
         .trim()
