@@ -385,10 +385,15 @@ class _TabBeranda extends StatelessWidget {
             periodeBulanan: periodeBulanan,
             onPilihPeriodeBulanan: onPilihPeriodeBulanan,
             pesananList: service.pesananList,
-            onTarikSaldo: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TarikSaldoScreen()),
-            ),
+            onTarikSaldo: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TarikSaldoScreen()),
+              );
+              if (context.mounted) {
+                context.read<UmkmDataService>().muatSemua(tampilkanLoading: false);
+              }
+            },
           ),
           const SizedBox(height: 12),
 

@@ -63,9 +63,9 @@ class _TarikSaldoScreenState extends State<TarikSaldoScreen> {
       return;
     }
 
-    if (saldo.saldoTersedia <= 0) {
+    if (saldo.saldoTersedia < 25000) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Belum ada saldo yang bisa ditarik.'),
+        content: Text('Saldo minimal untuk penarikan adalah Rp 25.000.'),
         backgroundColor: Colors.orange,
       ));
       return;
@@ -475,19 +475,24 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
               validator: (v) {
                 final val =
                     int.tryParse((v ?? '').replaceAll('.', '')) ?? 0;
-                if (val < 10000) return 'Minimal Rp 10.000';
+                if (val < 25000) return 'Minimal Rp 25.000';
                 if (val > saldo.saldoTersedia) {
                   return 'Melebihi saldo tersedia (${_fmt.format(saldo.saldoTersedia)})';
                 }
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 6),
+            Text(
+              'Minimal penarikan Rp 25.000',
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+            ),
+            const SizedBox(height: 12),
 
             // Tombol cepat
             Builder(builder: (_) {
-              final vals = <int>{50000, 100000, 200000, saldo.saldoTersedia}
-                  .where((v) => v > 0 && v <= saldo.saldoTersedia)
+              final vals = <int>{25000, 50000, 100000, 200000, saldo.saldoTersedia}
+                  .where((v) => v >= 25000 && v <= saldo.saldoTersedia)
                   .toList()..sort();
               return Wrap(
                 spacing: 8,
