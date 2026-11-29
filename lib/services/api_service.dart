@@ -42,7 +42,6 @@ class ApiService {
     if (hasToken) 'Authorization': 'Bearer ${_token!}',
   };
 
-  // ---------------------------------------------------------------- GET
   static Future<dynamic> get(String endpoint, {Map<String, String>? query}) {
     final uri = Uri.parse('${ApiConfig.apiUrl}/$endpoint')
         .replace(queryParameters: query);
@@ -51,7 +50,6 @@ class ApiService {
     );
   }
 
-  // --------------------------------------------------------------- POST
   static Future<dynamic> postJson(String endpoint, Map<String, dynamic> data) {
     final uri = Uri.parse('${ApiConfig.apiUrl}/$endpoint');
     return _jalankan(
@@ -114,7 +112,6 @@ class ApiService {
     });
   }
 
-  // ------------------------------------------------------------- privat
   /// Menjalankan permintaan HTTP sambil menerjemahkan seluruh kemungkinan error
   /// menjadi pesan berbahasa Indonesia yang mudah dipahami pengguna.
   static Future<dynamic> _jalankan(

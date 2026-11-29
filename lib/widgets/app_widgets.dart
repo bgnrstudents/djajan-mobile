@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/image_url_resolver.dart';
 
-// ======================================================= NOTIFIKASI
 void pesanSukses(BuildContext context, String teks) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -34,7 +34,6 @@ void pesanGagal(BuildContext context, String teks) {
     ));
 }
 
-// ======================================================= KARTU DASAR
 class KartuPutih extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -103,7 +102,6 @@ class MiniBadge extends StatelessWidget {
   }
 }
 
-// ================================================== GAMBAR DARI SERVER =
 String? sesuaikanUrlGambar(String? url) => resolveImageUrl(url);
 
 /// Menampilkan gambar produk/profil dari server, lengkap dengan indikator
@@ -145,29 +143,28 @@ class GambarJaringan extends StatelessWidget {
         height: height,
         child: kosong
             ? _placeholder(ikonKosong)
-            : Image.network(
-                urlFix,
+            : CachedNetworkImage(
+                imageUrl: urlFix,
                 key: ValueKey(urlFix),
                 width: width,
                 height: height,
                 fit: BoxFit.cover,
-                // Di Flutter Web: bila gambar ditolak karena CORS, pakai elemen
-                // <img> HTML biasa yang tidak terkena aturan CORS.
-                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                errorBuilder: (_, _, _) => _placeholder(ikonKosong),
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                    color: AppColors.krem,
-                    alignment: Alignment.center,
-                    child: const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppColors.hijauTua),
-                    ),
-                  );
-                },
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
+                useOldImageOnUrlChange: true,
+                // Tampilkan loading spinner krem saat gambar sedang diunduh
+                placeholder: (context, url) => Container(
+                  color: AppColors.krem,
+                  alignment: Alignment.center,
+                  child: const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppColors.hijauTua),
+                  ),
+                ),
+                // Tampilkan icon placeholder bila URL error / gambar rusak
+                errorWidget: (context, url, error) => _placeholder(ikonKosong),
               ),
       ),
     );
@@ -188,8 +185,9 @@ Future<void> tampilkanZoomGambarJaringan(
 ) {
   final urlDasar = sesuaikanUrlGambar(url);
   if (urlDasar == null || urlDasar.isEmpty) return Future.value();
-  final urlFix = '$urlDasar${urlDasar.contains('?') ? '&' : '?'}'
-      'cb=${DateTime.now().millisecondsSinceEpoch}';
+  // Gunakan URL tanpa cacheBuster agar gambar zoom langsung diambil dari
+  // disk cache (tidak re-download) oleh CachedNetworkImage.
+  final urlFix = urlDasar;
 
   return showDialog<void>(
     context: context,
@@ -205,11 +203,14 @@ Future<void> tampilkanZoomGambarJaringan(
             maxScale: 4,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                urlFix,
+              child: CachedNetworkImage(
+                imageUrl: urlFix,
                 fit: BoxFit.contain,
-                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                errorBuilder: (_, _, _) => Container(
+                placeholder: (context, url) => const Center(
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white70),
+                ),
+                errorWidget: (_, _, _) => Container(
                   padding: const EdgeInsets.all(24),
                   color: Colors.white12,
                   child: const Column(
@@ -315,7 +316,6 @@ Future<void> tampilkanZoomGambarLokal(
   );
 }
 
-// ================================================ PEMILIH SUMBER FOTO
 /// Menampilkan pilihan Kamera / Galeri lalu mengembalikan file terpilih.
 Future<XFile?> pilihGambar(BuildContext context,
     {bool bolehHapus = false}) async {
@@ -381,7 +381,6 @@ Future<XFile?> pilihGambar(BuildContext context,
   );
 }
 
-// ================================================= STATE KOSONG/ERROR
 class TampilanKosong extends StatelessWidget {
   final IconData ikon;
   final String judul;
@@ -474,7 +473,6 @@ class TampilanError extends StatelessWidget {
   }
 }
 
-// ========================================================= LOGO DJAJAN
 /// Ikon (lambang) Djajan tanpa tulisan — dipakai pada AppBar / tombol kecil.
 /// Sumber berkas: assets/images/logo_djajan_mark.png
 class LogoDjajanIkon extends StatelessWidget {

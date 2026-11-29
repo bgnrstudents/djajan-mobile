@@ -41,8 +41,6 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     }
   }
 
-  // --------------------------------------------------------------- upload
-
   Future<void> _chooseSource() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -158,8 +156,6 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       if (mounted) setState(() => _submitting = false);
     }
   }
-
-  // ------------------------------------------------------------------ UI
 
   @override
   Widget build(BuildContext context) {

@@ -96,7 +96,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
     );
   }
 
-  // --------------------------------------------------------------- Produk
   Widget _buildProductsTab(BuildContext context) {
     final catalog = context.watch<CatalogService>();
     final products = _favorites.favoriteProductsFrom(catalog.products);
@@ -140,7 +139,6 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
     );
   }
 
-  // ----------------------------------------------------------------- UMKM
   Widget _buildUmkmTab(BuildContext context) {
     final catalog = context.watch<CatalogService>();
     final umkms = _favorites.favoriteUmkmsFrom(catalog.umkms);

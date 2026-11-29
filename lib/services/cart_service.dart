@@ -88,7 +88,6 @@ class CartService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengelompokkan item keranjang berdasarkan ID UMKM
   Map<String, List<CartLine>> get itemsByUmkm {
     final Map<String, List<CartLine>> grouped = {};
     for (final item in _items) {
@@ -97,7 +96,7 @@ class CartService extends ChangeNotifier {
     return grouped;
   }
 
-  /// Mengelompokkan item keranjang berdasarkan kombinasi (UMKM + Mode Pesanan).
+  /// Pisahkan keranjang berdasarkan toko dan mode agar checkout tidak tercampur.
   List<CartGroup> get groupedByStoreAndMode {
     final Map<String, List<CartLine>> grouped = {};
     for (final item in _items) {
@@ -116,7 +115,6 @@ class CartService extends ChangeNotifier {
     }).toList();
   }
 
-  /// Menambahkan produk dari halaman Beranda atau Detail Produk
   int addProduct(Product product, {int quantity = 1, OrderType? type}) {
     if (quantity <= 0) return 0;
     final targetType = type ?? product.parsedOrderType;
@@ -153,7 +151,6 @@ class CartService extends ChangeNotifier {
     }
   }
 
-  /// Menambahkan CartLine secara langsung
   int addCartLine(CartLine line) {
     if (line.quantity <= 0) return 0;
     final index = _items.indexWhere(
@@ -183,7 +180,7 @@ class CartService extends ChangeNotifier {
     }
   }
 
-  /// Mengubah jumlah item produk (jika <= 0, produk akan dihapus)
+  /// Jumlah nol menghapus item; jumlah positif dibatasi stok yang tersedia.
   int updateQuantity(String productId, int newQuantity, {OrderType? type}) {
     final index = _items.indexWhere(
       (l) => l.productId == productId && (type == null || l.type == type),
@@ -209,7 +206,6 @@ class CartService extends ChangeNotifier {
     return effectiveQuantity;
   }
 
-  /// Menghapus produk tertentu dari keranjang
   void removeProduct(String productId, {OrderType? type}) {
     _items.removeWhere(
       (l) => l.productId == productId && (type == null || l.type == type),
@@ -217,7 +213,7 @@ class CartService extends ChangeNotifier {
     _changed();
   }
 
-  /// Menghapus seluruh item untuk grup (UMKM + Mode Pesanan) tertentu setelah checkout
+  /// Hapus semua item toko dan mode pesanan ini setelah checkout berhasil.
   void clearGroup(String umkmId, OrderType type) {
     _items.removeWhere((l) => l.umkmId == umkmId && l.type == type);
     _changed();
@@ -230,13 +226,12 @@ class CartService extends ChangeNotifier {
     _changed();
   }
 
-  /// Mengosongkan seluruh keranjang (misal setelah berhasil checkout)
   void clear() {
     _items.clear();
     _changed();
   }
 
-  /// Memperbarui status ketersediaan COD dan pengantaran berdasarkan katalog terkini
+  /// Sinkronkan stok dan opsi pengiriman keranjang dari katalog terbaru.
   void syncWithCatalog(List<Product> products, {List<Umkm>? umkms}) {
     if (_items.isEmpty) return;
     bool hasChanged = false;

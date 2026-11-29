@@ -1,65 +1,25 @@
 import 'package:flutter/foundation.dart';
 
-/// ===========================================================================
-///  SATU-SATUNYA TEMPAT YANG PERLU DIUBAH SAAT GANTI PERANGKAT / JARINGAN
-/// ===========================================================================
-///
-/// Backend   di Djajan-Website.
-///
-/// Jalankan dari terminal (di folder Djajan-Website):
-///
-///     cd Djajan-Website
-///     php artisan serve --host=0.0.0.0 --port=8000
-///
-/// (--host=0.0.0.0 WAJIB kalau nanti mau dites dari HP Android asli, bukan
-/// cuma dari laptop yang sama)
-///
-/// LANGKAH 1 — Buka http://localhost:8000/ di browser (ganti 8000 kalau Anda
-///             pakai port lain). Harus muncul halaman default Laravel,
-///             bukan 404 / connection refused.
-///
-/// LANGKAH 2 — Pilih alamat sesuai tempat aplikasi dijalankan:
-///
-///   • Emulator Android  -> otomatis (10.0.2.2), biarkan [alamatManual] kosong
-///   • Chrome / Windows  -> otomatis (localhost),  biarkan [alamatManual] kosong
-///   • HP Android asli   -> ISI [alamatManual] dengan IP laptop Anda.
-///     Cek IP lewat Command Prompt: ketik `ipconfig`, lihat "IPv4 Address".
-///     Laptop & HP wajib tersambung ke WiFi yang sama.
-///
-/// CATATAN PORT: default `php artisan serve` = 8000. Kalau Laravel disajikan
-/// lewat Apache/Laragon (virtual host, document root = folder public/ Laravel),
-/// biasanya balik ke port 80 — ubah [port] di bawah sesuai itu.
+/// Atur host, port, dan mode jaringan backend untuk target lokal atau tunnel.
 class ApiConfig {
-  /// Port tempat Laravel berjalan. Default `php artisan serve` = 8000.
+  /// Port backend (umumnya 8000 untuk Artisan atau 80 untuk Laragon).
   static const int port = 8000;
 
-  /// IP laptop Anda (cek `ipconfig` -> IPv4 Address).
-  /// Isi hanya saat aplikasi dijalankan di HP asli.
-  /// Contoh: '192.168.1.128'
+  /// IP laptop saat aplikasi dijalankan di HP pada jaringan Wi-Fi yang sama.
   static const String ipLaptop = '192.168.1.46';
 
-  /// Pilih target aplikasi:
-  /// - false: laptop/browser atau emulator Android
-  /// - true: HP asli yang terhubung ke WiFi yang sama
+  /// Gunakan [ipLaptop] untuk perangkat fisik; selain itu host dipilih otomatis.
   static const bool pakaiHpAsli = true;
 
-  /// URL publik untuk pengujian Midtrans dari HP melalui tunnel ngrok.
-  /// Kosongkan kembali untuk memakai server lokal berdasarkan [pakaiHpAsli].
+  /// URL publik untuk pengujian via tunnel; kosongkan untuk memakai host lokal.
   static const String publicBaseUrl = 'https://e-djajan.my.id';
 
-  /// Web OAuth Client ID untuk Google Sign-In.
-  ///
-  /// Bisa di-override saat menjalankan aplikasi dengan:
-  /// --dart-define=GOOGLE_SERVER_CLIENT_ID=web-client-id
+  /// Web OAuth client ID; dapat dioverride dengan `--dart-define`.
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue:
         '539340491260-6jjauv51linhhukv05rdostsbtnid6ak.apps.googleusercontent.com',
   );
-
-  // ------------------------------------------------------------------
-  // Di bawah ini tidak perlu diubah.
-  // ------------------------------------------------------------------
 
   static String _susun(String host) {
     if (port == 80) {

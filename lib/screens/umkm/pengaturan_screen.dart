@@ -58,8 +58,9 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
   late bool _pickupAktifTersimpan;
   late bool _kurirAktifTersimpan;
 
-  late String _skemaOngkir; // 'flat', 'standar', 'gratis', 'zona'
+  late String _skemaOngkir; // 'per_km', 'flat', 'standar', 'gratis', 'zona'
   late String _skemaOngkirTersimpan;
+  late TextEditingController _tarifPerKmCtrl;
   late TextEditingController _biayaFlatCtrl;
   late TextEditingController _jarakMaksimalCtrl;
 
@@ -68,6 +69,10 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
 
   bool _menyimpan = false;
   bool _mengunggahFoto = false;
+
+  /// Cache-buster foto profil — di-set hanya sesudah upload berhasil
+  /// agar CachedNetworkImage tidak re-download gambar yang sama.
+  String? _fotoBuster;
 
   bool _expandOperasional = true;
   bool _expandPembayaran = true;
@@ -202,14 +207,22 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
 
   String get _labelSkemaOngkir {
     switch (_skemaOngkir) {
+      case 'per_km':
+        final perKm = int.tryParse(_tarifPerKmCtrl.text) ?? 3000;
+        final maxKm = _jarakMaksimalCtrl.text.isEmpty
+            ? '10'
+            : _jarakMaksimalCtrl.text;
+        return 'Kelipatan Rp ${perKm.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}/km (Maks $maxKm km)';
       case 'flat':
         final tarif = int.tryParse(_biayaFlatCtrl.text) ?? 5000;
-        final maxKm =
-            _jarakMaksimalCtrl.text.isEmpty ? '10' : _jarakMaksimalCtrl.text;
+        final maxKm = _jarakMaksimalCtrl.text.isEmpty
+            ? '10'
+            : _jarakMaksimalCtrl.text;
         return 'Flat Rp ${tarif.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} (Maks $maxKm km)';
       case 'gratis':
-        final maxKm =
-            _jarakMaksimalCtrl.text.isEmpty ? '10' : _jarakMaksimalCtrl.text;
+        final maxKm = _jarakMaksimalCtrl.text.isEmpty
+            ? '10'
+            : _jarakMaksimalCtrl.text;
         return 'Gratis Ongkir (Maks $maxKm km)';
       case 'zona':
         return 'Zona Kustom (${_zonaBaris.length} zona)';
@@ -221,6 +234,8 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
 
   String get _deskripsiSkemaOngkir {
     switch (_skemaOngkir) {
+      case 'per_km':
+        return 'Otomatis dikalikan jarak km (mis. Rp 3.000/km: 1 km Rp 3.000, 2 km Rp 6.000)';
       case 'flat':
         return 'Satu tarif tetap ke seluruh pembeli dalam radius pengantaran';
       case 'gratis':
@@ -279,6 +294,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
 
   Future<void> _pilihSkemaOngkir() async {
     String skemaSementara = _skemaOngkir;
+    final perKmCtrl = TextEditingController(text: _tarifPerKmCtrl.text);
     final biayaCtrl = TextEditingController(text: _biayaFlatCtrl.text);
     final jarakCtrl = TextEditingController(text: _jarakMaksimalCtrl.text);
 
@@ -341,14 +357,71 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                     const Divider(height: 1, color: OC.line),
                     const SizedBox(height: 8),
 
-                    // Opsi 1: Tarif Flat Toko Sendiri
+                    _tileSkemaOption(
+                      selected: skemaSementara == 'per_km',
+                      onTap: () =>
+                          setModalState(() => skemaSementara = 'per_km'),
+                      icon: Icons.route_rounded,
+                      title: 'Tarif Per Kilometer (Rekomendasi)',
+                      subtitle: 'Kelipatan per km sesuai jarak pembeli (mis. Rp 3.000/km → 1 km Rp 3.000, 2 km Rp 6.000).',
+                    ),
+                    if (skemaSementara == 'per_km')
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: perKmCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: 'Tarif per KM (Rp)',
+                                  prefixText: 'Rp ',
+                                  suffixText: '/km',
+                                  hintText: '3000',
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: jarakCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: 'Maks Jarak',
+                                  suffixText: 'km',
+                                  hintText: '10',
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
                     _tileSkemaOption(
                       selected: skemaSementara == 'flat',
                       onTap: () => setModalState(() => skemaSementara = 'flat'),
                       icon: Icons.two_wheeler_rounded,
-                      title: 'Tarif Flat Toko Sendiri (Rekomendasi)',
-                      subtitle:
-                          'Satu tarif tetap ke seluruh pembeli dalam radius pengantaran.',
+                      title: 'Tarif Flat Toko Sendiri',
+                      subtitle: 'Satu tarif tetap ke seluruh pembeli dalam radius pengantaran.',
                     ),
                     if (skemaSementara == 'flat')
                       Padding(
@@ -400,25 +473,23 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                         ),
                       ),
 
-                    // Opsi 2: Standar Desa Kreyongan
                     _tileSkemaOption(
                       selected: skemaSementara == 'standar',
                       onTap: () =>
                           setModalState(() => skemaSementara = 'standar'),
                       icon: Icons.location_city_rounded,
                       title: 'Ikuti Standar Desa Kreyongan',
-                      subtitle:
-                          '1 km pertama Rp 3.000, berikutnya +Rp 1.500/km (Radius maks 10 km).',
+                      subtitle: '1 km pertama Rp 3.000, berikutnya +Rp 1.500/km (Radius maks 10 km).',
                     ),
 
-                    // Opsi 3: Gratis Ongkir Toko
                     _tileSkemaOption(
                       selected: skemaSementara == 'gratis',
                       onTap: () =>
                           setModalState(() => skemaSementara = 'gratis'),
                       icon: Icons.card_giftcard_rounded,
                       title: 'Gratis Ongkir Toko (Promosi)',
-                      subtitle: 'Bebas biaya ongkir (Rp 0) untuk semua pembeli.',
+                      subtitle:
+                          'Bebas biaya ongkir (Rp 0) untuk semua pembeli.',
                     ),
 
                     const SizedBox(height: 12),
@@ -431,6 +502,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                           onPressed: () async {
                             setState(() {
                               _skemaOngkir = skemaSementara;
+                              _tarifPerKmCtrl.text = perKmCtrl.text;
                               _biayaFlatCtrl.text = biayaCtrl.text;
                               _jarakMaksimalCtrl.text = jarakCtrl.text;
                             });
@@ -495,9 +567,11 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     if (p.zonaOngkir.isNotEmpty) {
       _skemaOngkir = 'zona';
     } else if (p.radiusGratisKm > 0 &&
-        (p.biayaPengantaran == 0 ||
+        ((p.biayaPengantaran == 0 && p.tarifPerKm == 0) ||
             p.radiusGratisKm >= (p.jarakMaksimalKm ?? 10.0))) {
       _skemaOngkir = 'gratis';
+    } else if (p.tarifPerKm > 0) {
+      _skemaOngkir = 'per_km';
     } else if (p.biayaPengantaran > 0) {
       _skemaOngkir = 'flat';
     } else {
@@ -505,6 +579,9 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
     _skemaOngkirTersimpan = _skemaOngkir;
 
+    _tarifPerKmCtrl = TextEditingController(
+      text: p.tarifPerKm > 0 ? p.tarifPerKm.toString() : '3000',
+    );
     _biayaFlatCtrl = TextEditingController(
       text: p.biayaPengantaran > 0 ? p.biayaPengantaran.toString() : '5000',
     );
@@ -523,6 +600,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
   @override
   void dispose() {
     _radiusCtrl.dispose();
+    _tarifPerKmCtrl.dispose();
     _biayaFlatCtrl.dispose();
     _jarakMaksimalCtrl.dispose();
     for (final z in _zonaBaris) {
@@ -531,7 +609,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     super.dispose();
   }
 
-  // ------------------------------------------------ Ganti Foto Profil
   Future<void> _gantiFoto() async {
     final file = await pilihGambar(context);
     if (file == null || !mounted) return;
@@ -541,6 +618,10 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       final service = context.read<UmkmDataService>();
       final pesan = await service.gantiFotoProfil(file);
       if (!mounted) return;
+      // Set buster baru agar foto lama tidak ditampilkan dari cache
+      setState(
+        () => _fotoBuster = DateTime.now().millisecondsSinceEpoch.toString(),
+      );
       pesanSukses(context, pesan);
     } on ApiException catch (e) {
       if (mounted) pesanGagal(context, e.pesan);
@@ -549,25 +630,27 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Edit Identitas Usaha
   Future<void> _editIdentitas() async {
     final service = context.read<UmkmDataService>();
     final p = service.profile;
-    final result = await showModalBottomSheet<({String namaUsaha, String spesialisasi, String noTelpUsaha})>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _EditIdentitasSheet(
-        initialNama: p.namaUsaha,
-        initialSpesialis: p.spesialis,
-        initialTelp: p.noTelpUsaha,
-        onChangePhoto: _gantiFoto,
-      ),
-    );
+    final result =
+        await showModalBottomSheet<
+          ({String namaUsaha, String spesialisasi, String noTelpUsaha})
+        >(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => _EditIdentitasSheet(
+            initialNama: p.namaUsaha,
+            initialSpesialis: p.spesialis,
+            initialTelp: p.noTelpUsaha,
+            fotoBuster: _fotoBuster,
+            onChangePhoto: _gantiFoto,
+          ),
+        );
     if (result == null) return;
 
-    // Beri jeda singkat agar animasi tutup bottom sheet selesai sebelum
-    // menampilkan snackbar/dialog sehingga dependensi widget sheet tidak bentrok.
+    // Tunggu bottom sheet tertutup agar snackbar tidak bertabrakan dengan transisinya.
     await Future<void>.delayed(const Duration(milliseconds: 220));
     if (!mounted) return;
 
@@ -584,7 +667,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Pilih Titik Lokasi Peta (OSM)
+  /// Simpan koordinat dapur dan alamat hasil geocoding jika tersedia.
   Future<void> _pilihLokasiUMKM() async {
     final service = context.read<UmkmDataService>();
     final p = service.profile;
@@ -603,7 +686,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
           double.tryParse(_radiusCtrl.text.replaceAll(',', '.')) ??
           p.radiusGratisKm;
 
-      // 1. Simpan koordinat GPS ke backend
       await service.simpanOngkir(
         latitude: result.latitude,
         longitude: result.longitude,
@@ -612,7 +694,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         zonaOngkir: p.zonaOngkir,
       );
 
-      // 2. Jika ada alamat teks dari reverse geocoding, simpan juga sebagai alamat usaha
       if (result.alamatTeks.isNotEmpty) {
         await service.simpanIdentitasUsaha(
           namaUsaha: p.namaUsaha,
@@ -631,7 +712,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Ubah Kata Sandi
   Future<void> _ubahPassword() async {
     final service = context.read<UmkmDataService>();
     final pesan = await showDialog<String>(
@@ -643,7 +723,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Beralih ke Akun Pembeli
   Future<void> _switchToCustomer() async {
     showModeSwitchLoadingDialog(
       context,
@@ -658,7 +737,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       if (session.role != AuthRole.pelanggan) {
         throw ApiException('Mode pelanggan tidak berhasil diaktifkan.');
       }
-      context.read<UmkmDataService>().clearState();
       try {
         await Provider.of<CatalogService?>(
           context,
@@ -666,8 +744,10 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         )?.refreshSilently();
       } catch (_) {}
       if (!mounted) return;
-      Navigator.of(context, rootNavigator: true)
-          .pushNamedAndRemoveUntil(AppRoutes.customerHome, (_) => false);
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).pushNamedAndRemoveUntil(AppRoutes.customerHome, (_) => false);
     } on ApiException catch (error) {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -684,7 +764,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Konfirmasi Logout
   Future<void> _confirmLogout() async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -721,7 +800,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
   }
 
-  // ------------------------------------------------ Simpan Pengaturan
   Future<void> _simpanPengaturan({bool closeWhenStandalone = true}) async {
     FocusScope.of(context).unfocus();
 
@@ -739,18 +817,41 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     }
 
     int biayaPengantaran = 0;
+    int tarifPerKm = 0;
     double radiusGratis = 0;
     double jarakMaksimal = 10.0;
     final List<ZonaOngkir> zonaBaru = [];
 
-    if (_skemaOngkir == 'flat') {
+    if (_skemaOngkir == 'per_km') {
+      final perKm = int.tryParse(_tarifPerKmCtrl.text);
+      if (perKm == null || perKm <= 0) {
+        if (mounted) {
+          pesanGagal(context, 'Tarif per kilometer harus lebih dari Rp 0.');
+        }
+        return;
+      }
+      final maks = double.tryParse(
+        _jarakMaksimalCtrl.text.replaceAll(',', '.'),
+      );
+      if (maks == null || maks <= 0) {
+        if (mounted) {
+          pesanGagal(context, 'Maksimal jarak pengantaran tidak valid.');
+        }
+        return;
+      }
+      tarifPerKm = perKm;
+      biayaPengantaran = 0;
+      jarakMaksimal = maks;
+      radiusGratis = 0;
+    } else if (_skemaOngkir == 'flat') {
       final flat = int.tryParse(_biayaFlatCtrl.text);
       if (flat == null || flat < 0) {
         if (mounted) pesanGagal(context, 'Biaya ongkir flat tidak valid.');
         return;
       }
-      final maks =
-          double.tryParse(_jarakMaksimalCtrl.text.replaceAll(',', '.'));
+      final maks = double.tryParse(
+        _jarakMaksimalCtrl.text.replaceAll(',', '.'),
+      );
       if (maks == null || maks <= 0) {
         if (mounted) {
           pesanGagal(context, 'Maksimal jarak pengantaran tidak valid.');
@@ -761,8 +862,9 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       jarakMaksimal = maks;
       radiusGratis = 0;
     } else if (_skemaOngkir == 'gratis') {
-      final maks =
-          double.tryParse(_jarakMaksimalCtrl.text.replaceAll(',', '.'));
+      final maks = double.tryParse(
+        _jarakMaksimalCtrl.text.replaceAll(',', '.'),
+      );
       if (maks == null || maks <= 0) {
         if (mounted) pesanGagal(context, 'Maksimal jarak gratis tidak valid.');
         return;
@@ -833,6 +935,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         pickupAktif: _pickupAktif,
         kurirWargaAktif: _kurirAktif,
         biayaPengantaran: biayaPengantaran,
+        tarifPerKm: tarifPerKm,
       );
 
       await service.simpanOngkir(
@@ -842,6 +945,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         jarakMaksimalKm: jarakMaksimal,
         zonaOngkir: zonaBaru,
         biayaPengantaran: biayaPengantaran,
+        tarifPerKm: tarifPerKm,
       );
 
       if (!mounted) return;
@@ -868,8 +972,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       if (mounted) setState(() => _menyimpan = false);
     }
   }
-
-  // ================================================= UI COMPONENTS
 
   Widget _sectionCardHeader({
     required IconData icon,
@@ -910,10 +1012,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: OC.muted,
-                    ),
+                    style: const TextStyle(fontSize: 11.5, color: OC.muted),
                   ),
                 ],
               ),
@@ -992,10 +1091,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: OC.muted,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: OC.muted, fontSize: 11),
                 ),
               ],
             ),
@@ -1057,10 +1153,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: OC.muted,
-                        fontSize: 11,
-                      ),
+                      style: const TextStyle(color: OC.muted, fontSize: 11),
                     ),
                   ],
                 ],
@@ -1079,7 +1172,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     );
   }
 
-  // ---------------------------------- Hero Card (Profil + Live Status)
   Widget _buildHeroCard(UmkmProfile profile) {
     return Container(
       decoration: BoxDecoration(
@@ -1101,7 +1193,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // Baris Atas: Foto Profil + Info Usaha + Tombol Edit Profil
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
             child: Column(
@@ -1110,7 +1201,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Avatar Toko + Tombol Kamera Ganti Foto
                     GestureDetector(
                       onTap: _mengunggahFoto ? null : _gantiFoto,
                       child: Stack(
@@ -1136,8 +1226,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                               height: 62,
                               radius: 31,
                               ikonKosong: Icons.storefront_rounded,
-                              cacheBuster:
-                                  DateTime.now().millisecondsSinceEpoch.toString(),
+                              cacheBuster: _fotoBuster,
                             ),
                           ),
                           Positioned(
@@ -1188,7 +1277,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                     ),
                     const SizedBox(width: 12),
 
-                    // Info Nama Usaha, Spesialisasi & No Kontak
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1290,7 +1378,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                       ),
                     ),
 
-                    // Tombol Outlined "Edit Profil"
                     InkWell(
                       onTap: _editIdentitas,
                       borderRadius: BorderRadius.circular(20),
@@ -1333,7 +1420,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             ),
           ),
 
-          // Baris Bawah: Status Buka / Tutup Toko dengan Switch
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
             child: Container(
@@ -1341,9 +1427,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.15),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
               ),
               child: Row(
                 children: [
@@ -1498,23 +1582,18 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     final bodyContent = ListView(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
       children: [
-        // 0. HEADER SCROLLABLE PENGATURAN USAHA ALA MOCKUP (Seamless Edge-to-Edge)
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
           child: Row(
             children: [
               if (!widget.isTab) ...[
-                DjajanBackButton(
-                  onPressed: () => Navigator.maybePop(context),
-                ),
+                DjajanBackButton(onPressed: () => Navigator.maybePop(context)),
                 const SizedBox(width: 8),
               ],
               const Expanded(
                 child: UmkmHeaderRow(
                   padding: EdgeInsets.zero,
-                  iconBadge: UmkmSquircleIcon(
-                    icon: Icons.settings_rounded,
-                  ),
+                  iconBadge: UmkmSquircleIcon(icon: Icons.settings_rounded),
                   title: 'Pengaturan Usaha',
                   subtitle: 'Atur profil, operasional dan pembayaran',
                 ),
@@ -1523,11 +1602,9 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
           ),
         ),
 
-        // 1. Hero Card: Profil & Status Toko Terintegrasi
         _buildHeroCard(profile),
         const SizedBox(height: 16),
 
-        // 2. Section Operasional & Pengiriman
         _sectionCardHeader(
           icon: Icons.local_shipping_outlined,
           title: 'Operasional & Pengiriman',
@@ -1538,7 +1615,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         if (_expandOperasional)
           _groupedCardBox(
             children: [
-              // Card Preview Lokasi Dapur
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -1620,9 +1696,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            profile.alamat.isNotEmpty
-                                ? profile.alamat
-                                : 'Belum mengatur titik koordinat dan alamat dapur.',
+                            profile.alamat.isNotEmpty ? profile.alamat : 'Belum mengatur titik koordinat dan alamat dapur.',
                             style: const TextStyle(
                               fontSize: 11.5,
                               color: OC.muted,
@@ -1724,7 +1798,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             ],
           ),
 
-        // 3. Section Pembayaran & Pre-Order
         _sectionCardHeader(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Pembayaran & Pre-order',
@@ -1779,7 +1852,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                 onTap: _pilihSkemaPO,
               ),
               const SizedBox(height: 8),
-              // Tips edukasi lampu kuning
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1814,7 +1886,6 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             ],
           ),
 
-        // 4. Section Akun & Keamanan
         _sectionCardHeader(
           icon: Icons.security_rounded,
           title: 'Akun & Keamanan',
@@ -1851,16 +1922,11 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             ],
           ),
 
-        // 5. Footer Informasi Versi Aplikasi & Status
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Row(
             children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 14,
-                color: OC.muted,
-              ),
+              const Icon(Icons.info_outline_rounded, size: 14, color: OC.muted),
               const SizedBox(width: 5),
               const Text(
                 'Versi Aplikasi 1.0.0',
@@ -1922,11 +1988,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
         children: [
           const HeaderBotanicalBackdrop(height: 250),
           SafeArea(
-            child: Column(
-              children: [
-                Expanded(child: bodyContent),
-              ],
-            ),
+            child: Column(children: [Expanded(child: bodyContent)]),
           ),
         ],
       ),
@@ -2025,12 +2087,14 @@ class _EditIdentitasSheet extends StatefulWidget {
   final String initialNama;
   final String initialSpesialis;
   final String initialTelp;
+  final String? fotoBuster;
   final Future<void> Function() onChangePhoto;
 
   const _EditIdentitasSheet({
     required this.initialNama,
     required this.initialSpesialis,
     required this.initialTelp,
+    this.fotoBuster,
     required this.onChangePhoto,
   });
 
@@ -2062,8 +2126,14 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
     _namaCtrl = TextEditingController(text: widget.initialNama);
     _telpCtrl = TextEditingController(text: widget.initialTelp);
     _categoryOptions = List<String>.from(_defaultCategories);
-    _selectedCategories = _parseSpesialis(widget.initialSpesialis, _categoryOptions);
-    _initialSpesialisNormalized = _orderedSelection(_selectedCategories, _categoryOptions).join(', ');
+    _selectedCategories = _parseSpesialis(
+      widget.initialSpesialis,
+      _categoryOptions,
+    );
+    _initialSpesialisNormalized = _orderedSelection(
+      _selectedCategories,
+      _categoryOptions,
+    ).join(', ');
     _loadCategories();
   }
 
@@ -2082,7 +2152,10 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
           _categoryOptions
             ..clear()
             ..addAll(names);
-          final parsed = _parseSpesialis(widget.initialSpesialis, _categoryOptions);
+          final parsed = _parseSpesialis(
+            widget.initialSpesialis,
+            _categoryOptions,
+          );
           if (_selectedCategories.isEmpty && parsed.isNotEmpty) {
             _selectedCategories.addAll(parsed);
           }
@@ -2265,7 +2338,8 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                 const Divider(height: 1, color: OC.line),
                 Expanded(
                   child: SingleChildScrollView(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2283,7 +2357,9 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.08),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.08,
+                                          ),
                                           blurRadius: 10,
                                           offset: const Offset(0, 3),
                                         ),
@@ -2295,7 +2371,7 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                                       height: 76,
                                       radius: 38,
                                       ikonKosong: Icons.storefront_rounded,
-                                      cacheBuster: DateTime.now().millisecondsSinceEpoch.toString(),
+                                      cacheBuster: widget.fotoBuster,
                                     ),
                                   ),
                                   Positioned(
@@ -2311,7 +2387,10 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                                           padding: const EdgeInsets.all(6),
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            border: Border.all(color: Colors.white, width: 2),
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 2,
+                                            ),
                                           ),
                                           child: const Icon(
                                             Icons.camera_alt_rounded,
@@ -2327,7 +2406,11 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                               const SizedBox(height: 8),
                               TextButton.icon(
                                 onPressed: widget.onChangePhoto,
-                                icon: const Icon(Icons.photo_camera_outlined, size: 16, color: OC.primary),
+                                icon: const Icon(
+                                  Icons.photo_camera_outlined,
+                                  size: 16,
+                                  color: OC.primary,
+                                ),
                                 label: const Text(
                                   'Ubah Foto Profil Usaha',
                                   style: TextStyle(
@@ -2359,7 +2442,8 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                           icon: Icons.storefront_outlined,
                           capitalization: TextCapitalization.words,
                           errorText: _errorNama(),
-                          onChanged: (_) => setState(() => _namaDisentuh = true),
+                          onChanged: (_) =>
+                              setState(() => _namaDisentuh = true),
                         ),
                         const SizedBox(height: 20),
                         const Text(
@@ -2386,10 +2470,17 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                                   padding: EdgeInsets.all(14),
                                   child: LinearProgressIndicator(minHeight: 2),
                                 ),
-                              for (var i = 0; i < _categoryOptions.length; i++) ...[
+                              for (
+                                var i = 0;
+                                i < _categoryOptions.length;
+                                i++
+                              ) ...[
                                 CheckboxListTile(
-                                  value: _selectedCategories.contains(_categoryOptions[i]),
-                                  onChanged: (v) => _toggleCategory(_categoryOptions[i], v),
+                                  value: _selectedCategories.contains(
+                                    _categoryOptions[i],
+                                  ),
+                                  onChanged: (v) =>
+                                      _toggleCategory(_categoryOptions[i], v),
                                   title: Text(
                                     _categoryOptions[i],
                                     style: const TextStyle(
@@ -2399,8 +2490,11 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                                     ),
                                   ),
                                   activeColor: OC.primary,
-                                  controlAffinity: ListTileControlAffinity.leading,
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                   dense: true,
                                 ),
                                 if (i < _categoryOptions.length - 1)
@@ -2428,11 +2522,14 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                           icon: Icons.phone_iphone_outlined,
                           inputType: TextInputType.phone,
                           inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]')),
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9+\-\s]'),
+                            ),
                             LengthLimitingTextInputFormatter(16),
                           ],
                           errorText: _errorTelepon(),
-                          onChanged: (_) => setState(() => _teleponDisentuh = true),
+                          onChanged: (_) =>
+                              setState(() => _teleponDisentuh = true),
                         ),
                         const SizedBox(height: 18),
                         Container(
@@ -2447,12 +2544,20 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                           child: const Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.info_outline_rounded, size: 18, color: OC.primary),
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 18,
+                                color: OC.primary,
+                              ),
                               SizedBox(width: 9),
                               Expanded(
                                 child: Text(
                                   'Alamat dan titik lokasi usaha dikelola melalui pengaturan lokasi dapur.',
-                                  style: TextStyle(color: OC.ink, fontSize: 11.5, height: 1.4),
+                                  style: TextStyle(
+                                    color: OC.ink,
+                                    fontSize: 11.5,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
                             ],
@@ -2474,7 +2579,11 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                       width: double.infinity,
                       height: 50,
                       child: FilledButton.icon(
-                        onPressed: berubah && namaValid && spesialisValid && teleponValid
+                        onPressed:
+                            berubah &&
+                                namaValid &&
+                                spesialisValid &&
+                                teleponValid
                             ? () {
                                 Navigator.pop(context, (
                                   namaUsaha: _namaCtrl.text.trim(),
@@ -2486,14 +2595,21 @@ class _EditIdentitasSheetState extends State<_EditIdentitasSheet> {
                         icon: const Icon(Icons.check_rounded),
                         label: const Text(
                           'Simpan perubahan',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
                         ),
                         style: FilledButton.styleFrom(
                           backgroundColor: OC.primary,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: OC.primary.withValues(alpha: 0.35),
+                          disabledBackgroundColor: OC.primary.withValues(
+                            alpha: 0.35,
+                          ),
                           disabledForegroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                         ),
                       ),
                     ),
@@ -2609,8 +2725,13 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
                 decoration: InputDecoration(
                   labelText: 'Kata sandi lama',
                   suffixIcon: IconButton(
-                    icon: Icon(_obscureLama ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                    onPressed: () => setState(() => _obscureLama = !_obscureLama),
+                    icon: Icon(
+                      _obscureLama
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureLama = !_obscureLama),
                   ),
                 ),
               ),
@@ -2622,7 +2743,11 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
               decoration: InputDecoration(
                 labelText: 'Kata sandi baru (min. 8 karakter)',
                 suffixIcon: IconButton(
-                  icon: Icon(_obscureBaru ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                  icon: Icon(
+                    _obscureBaru
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
                   onPressed: () => setState(() => _obscureBaru = !_obscureBaru),
                 ),
               ),
@@ -2634,8 +2759,13 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
               decoration: InputDecoration(
                 labelText: 'Konfirmasi kata sandi baru',
                 suffixIcon: IconButton(
-                  icon: Icon(_obscureKonfirmasi ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                  onPressed: () => setState(() => _obscureKonfirmasi = !_obscureKonfirmasi),
+                  icon: Icon(
+                    _obscureKonfirmasi
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureKonfirmasi = !_obscureKonfirmasi),
                 ),
               ),
             ),
@@ -2643,7 +2773,11 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
-                style: const TextStyle(color: OC.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: OC.danger,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ],
@@ -2660,7 +2794,10 @@ class _UbahPasswordDialogState extends State<_UbahPasswordDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Text('Simpan'),
         ),

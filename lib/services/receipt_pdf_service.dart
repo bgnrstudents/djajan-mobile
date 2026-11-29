@@ -272,7 +272,7 @@ class ReceiptPdfService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
-              // ---------------- Header Logo & Judul ----------------
+
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -345,11 +345,9 @@ class ReceiptPdfService {
               pw.Divider(color: borderLine, thickness: 1),
               pw.SizedBox(height: 12),
 
-              // ---------------- Info UMKM & Penerima ----------------
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  // Sisi Kiri: Info UMKM
                   pw.Expanded(
                     child: pw.Container(
                       padding: const pw.EdgeInsets.all(10),
@@ -392,7 +390,6 @@ class ReceiptPdfService {
                     ),
                   ),
                   pw.SizedBox(width: 14),
-                  // Sisi Kanan: Info Pembeli & Pengiriman
                   pw.Expanded(
                     child: pw.Container(
                       padding: const pw.EdgeInsets.all(10),
@@ -451,7 +448,6 @@ class ReceiptPdfService {
               ),
               pw.SizedBox(height: 14),
 
-              // ---------------- Meta Pembayaran ----------------
               pw.Container(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: pw.BoxDecoration(
@@ -478,7 +474,6 @@ class ReceiptPdfService {
               ),
               pw.SizedBox(height: 16),
 
-              // ---------------- Tabel Rincian Menu ----------------
               pw.Table(
                 columnWidths: const {
                   0: pw.FlexColumnWidth(0.6), // No
@@ -488,7 +483,6 @@ class ReceiptPdfService {
                   4: pw.FlexColumnWidth(2.2), // Total
                 },
                 children: [
-                  // Table Header
                   pw.TableRow(
                     decoration: pw.BoxDecoration(
                       color: lightBg,
@@ -505,7 +499,6 @@ class ReceiptPdfService {
                       _th('Subtotal', align: pw.TextAlign.right),
                     ],
                   ),
-                  // Table Rows
                   ...List.generate(data.items.length, (index) {
                     final item = data.items[index];
                     return pw.TableRow(
@@ -545,7 +538,6 @@ class ReceiptPdfService {
               ),
               pw.SizedBox(height: 12),
 
-              // ---------------- Rincian Total ----------------
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.end,
                 children: [
@@ -591,7 +583,6 @@ class ReceiptPdfService {
 
               pw.Spacer(),
 
-              // ---------------- Footer Catatan & QR Verification ----------------
               pw.Container(
                 padding: const pw.EdgeInsets.all(12),
                 decoration: pw.BoxDecoration(

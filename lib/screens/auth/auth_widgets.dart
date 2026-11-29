@@ -68,9 +68,7 @@ class AuthScreenShell extends StatelessWidget {
       backgroundColor: AuthStyle.bg,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          // Gunakan screenHeight (bukan constraints.maxHeight yang menyusut
-          // saat keyboard terbuka) agar card dan header tidak tiba-tiba berubah
-          // skala/lebar ("nge-zoom") ketika user mulai mengetik.
+          // Gunakan tinggi layar tetap agar header tidak berubah saat keyboard terbuka.
           final compact = constraints.maxWidth < 360 || screenHeight < 680;
           final horizontalPadding = constraints.maxWidth >= 600
               ? 28.0
@@ -337,7 +335,6 @@ class AuthBrandHeader extends StatelessWidget {
 class _HeaderGridGlowPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // Lingkaran cahaya lembut di kanan atas
     canvas.drawCircle(
       Offset(size.width * 0.88, size.height * 0.16),
       size.width * 0.25,
@@ -354,7 +351,6 @@ class _HeaderGridGlowPainter extends CustomPainter {
       Paint()..color = Colors.white.withValues(alpha: 0.04),
     );
 
-    // Aksen grid tipis di bagian kanan belakang toko
     final gridPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 0.8;
@@ -380,6 +376,7 @@ class _HeaderGridGlowPainter extends CustomPainter {
 class _HeaderWarungScooterPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    // Menggambar ilustrasi warung dan skuter dari bentuk Canvas.
     final w = size.width;
     final h = size.height;
 
@@ -396,7 +393,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
 
-    // Pohon lembut di belakang kanan
     canvas.drawOval(
       Rect.fromLTWH(w * 0.80, h * 0.22, w * 0.17, h * 0.42),
       Paint()..color = const Color(0xFF3E834E).withValues(alpha: 0.65),
@@ -409,7 +405,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
         ..strokeWidth = 2.2,
     );
 
-    // Bayangan lantai di bawah toko & skuter
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(w * 0.04, h * 0.84, w * 0.92, h * 0.05),
@@ -418,7 +413,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.18),
     );
 
-    // Bagian samping kanan bangunan (dengan unit AC kecil)
     final sideBlock = RRect.fromRectAndCorners(
       Rect.fromLTWH(w * 0.64, h * 0.30, w * 0.24, h * 0.55),
       topRight: const Radius.circular(5),
@@ -438,7 +432,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       Paint()..color = mintAccent,
     );
 
-    // Bangunan utama toko
     final mainBlock = RRect.fromRectAndCorners(
       Rect.fromLTWH(w * 0.10, h * 0.24, w * 0.55, h * 0.61),
       topLeft: const Radius.circular(5),
@@ -447,7 +440,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawRRect(mainBlock, Paint()..color = wallLight);
     canvas.drawRRect(mainBlock, stroke);
 
-    // Lis atap atas
     final roofTrim = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.08, h * 0.22, w * 0.60, h * 0.06),
       const Radius.circular(3),
@@ -455,7 +447,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawRRect(roofTrim, Paint()..color = wallShade);
     canvas.drawRRect(roofTrim, stroke);
 
-    // Jendela etalase kiri (hangat bercahaya)
     final windowRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.15, h * 0.46, w * 0.27, h * 0.22),
       const Radius.circular(3),
@@ -463,7 +454,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawRRect(windowRect, Paint()..color = warmWindow);
     canvas.drawRRect(windowRect, stroke);
 
-    // Rak pot / jajanan kecil di ambang jendela
     for (var i = 0; i < 3; i++) {
       final bx = w * (0.18 + i * 0.08);
       canvas.drawRRect(
@@ -480,7 +470,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       );
     }
 
-    // Pintu toko di tengah-kanan
     final doorRect = RRect.fromRectAndCorners(
       Rect.fromLTWH(w * 0.46, h * 0.45, w * 0.14, h * 0.40),
       topLeft: const Radius.circular(3),
@@ -495,7 +484,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawRRect(doorGlass, Paint()..color = warmWindow);
     canvas.drawRRect(doorGlass, stroke);
 
-    // Kanopi bergaris hijau tua & putih di atas etalase
     const stripes = 6;
     final aTopL = Offset(w * 0.10, h * 0.30);
     final aTopR = Offset(w * 0.64, h * 0.30);
@@ -526,7 +514,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       canvas.drawPath(path, stroke);
     }
 
-    // Tanaman pot di kiri depan
     canvas.drawCircle(
       Offset(w * 0.09, h * 0.70),
       w * 0.055,
@@ -546,7 +533,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawPath(leftPot, Paint()..color = const Color(0xFFD97706));
     canvas.drawPath(leftPot, stroke);
 
-    // Tanaman kecil di sebelah pintu
     canvas.drawCircle(
       Offset(w * 0.65, h * 0.77),
       w * 0.038,
@@ -560,15 +546,12 @@ class _HeaderWarungScooterPainter extends CustomPainter {
       Paint()..color = wallLight,
     );
 
-    // Skuter pengantar kecil di kanan depan
     final wheelPaint = Paint()..color = const Color(0xFF1F2937);
     final rimPaint = Paint()..color = Colors.white;
-    // Roda belakang & depan
     for (final wx in [w * 0.74, w * 0.90]) {
       canvas.drawCircle(Offset(wx, h * 0.81), w * 0.046, wheelPaint);
       canvas.drawCircle(Offset(wx, h * 0.81), w * 0.022, rimPaint);
     }
-    // Bodi skuter mint
     final scooterBody = Path()
       ..moveTo(w * 0.70, h * 0.78)
       ..quadraticBezierTo(w * 0.73, h * 0.71, w * 0.80, h * 0.73)
@@ -581,7 +564,6 @@ class _HeaderWarungScooterPainter extends CustomPainter {
     canvas.drawPath(scooterBody, Paint()..color = mintAccent);
     canvas.drawPath(scooterBody, stroke);
 
-    // Jok & stang + lampu depan
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(w * 0.73, h * 0.70, w * 0.085, h * 0.032),
@@ -829,6 +811,7 @@ class _GoogleLogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Menggambar logo Google dengan empat warna.
     final stroke = size.width * 0.19;
     final rect = Rect.fromLTWH(
       stroke / 2,
@@ -843,7 +826,6 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
 
-    // Merah (atas)
     canvas.drawArc(
       rect,
       -math.pi * 0.80,
@@ -851,7 +833,6 @@ class _GoogleLogoPainter extends CustomPainter {
       false,
       arcPaint(const Color(0xFFEA4335)),
     );
-    // Kuning (kiri)
     canvas.drawArc(
       rect,
       math.pi * 0.72,
@@ -859,7 +840,6 @@ class _GoogleLogoPainter extends CustomPainter {
       false,
       arcPaint(const Color(0xFFFBBC05)),
     );
-    // Hijau (bawah)
     canvas.drawArc(
       rect,
       math.pi * 0.18,
@@ -867,7 +847,6 @@ class _GoogleLogoPainter extends CustomPainter {
       false,
       arcPaint(const Color(0xFF34A853)),
     );
-    // Biru (kanan bawah)
     canvas.drawArc(
       rect,
       -math.pi * 0.04,
@@ -876,7 +855,6 @@ class _GoogleLogoPainter extends CustomPainter {
       arcPaint(const Color(0xFF4285F4)),
     );
 
-    // Palang horizontal biru pada huruf G
     final barPaint = Paint()
       ..color = const Color(0xFF4285F4)
       ..style = PaintingStyle.fill;

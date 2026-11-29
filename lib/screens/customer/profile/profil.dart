@@ -1127,6 +1127,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     if (shouldLogout == true && mounted) {
       await context.read<AuthService>().logout();
+      if (mounted) {
+        context.read<UmkmDataService>().clearState();
+      }
       OrderService().clear();
       NotificationService().clear();
       if (!mounted) return;

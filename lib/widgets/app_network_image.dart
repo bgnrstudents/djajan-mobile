@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/image_url_resolver.dart';
@@ -41,38 +42,29 @@ class AppNetworkImage extends StatelessWidget {
     if (cleanUrl == null || cleanUrl.isEmpty) {
       imageContent = errorWidget ?? _defaultFallback();
     } else {
-      imageContent = Image.network(
-        cleanUrl,
+      imageContent = CachedNetworkImage(
+        imageUrl: cleanUrl,
         width: width,
         height: height,
         fit: fit,
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return placeholder ??
-              Container(
-                width: width,
-                height: height,
-                color: const Color(0xFFF3F7F3),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
-                          : null,
-                      color: const Color(0xFF175D2B),
-                    ),
-                  ),
+        fadeInDuration: Duration.zero,
+        fadeOutDuration: Duration.zero,
+        useOldImageOnUrlChange: true,
+        placeholder: (context, _) =>
+            placeholder ??
+            Container(
+              width: width,
+              height: height,
+              color: const Color(0xFFF3F7F3),
+              child: Center(
+                child: Icon(
+                  Icons.restaurant_rounded,
+                  size: (height != null && height! < 60) ? 20 : 28,
+                  color: const Color(0xFFCBD5E1),
                 ),
-              );
-        },
-        errorBuilder: (context, error, stackTrace) {
-          return errorWidget ?? _defaultFallback();
-        },
+              ),
+            ),
+        errorWidget: (context, _, _) => errorWidget ?? _defaultFallback(),
       );
     }
 

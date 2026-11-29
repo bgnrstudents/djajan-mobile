@@ -100,7 +100,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
     super.dispose();
   }
 
-  // ------------------------------------------------- GPS device
   Future<void> _getDeviceLocation() async {
     setState(() => _loading = true);
     try {
@@ -127,7 +126,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
     }
   }
 
-  // ------------------------------------------------- reverse geocoding
   Future<void> _reverseGeocode(LatLng pos) async {
     final requestId = ++_reverseGeocodeRequest;
     try {
@@ -148,7 +146,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
     }
   }
 
-  // ------------------------------------------------- Nominatim search
   Future<void> _searchAlamat(String query) async {
     if (query.trim().isEmpty) {
       setState(() => _searchResults = []);
@@ -257,7 +254,7 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
     return Scaffold(
       body: Stack(
         children: [
-          // ---- Peta ----
+
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
@@ -284,7 +281,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
             ],
           ),
 
-          // ---- Pin tengah ----
           const Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -295,7 +291,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
             ),
           ),
 
-          // ---- Loading overlay GPS ----
           if (_loading)
             Container(
               color: Colors.black38,
@@ -316,7 +311,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
               ),
             ),
 
-          // ---- App bar + search ----
           SafeArea(
             child: Column(
               children: [
@@ -326,7 +320,6 @@ class _OsmMapPickerState extends State<OsmMapPicker> {
             ),
           ),
 
-          // ---- Bottom bar: alamat + konfirmasi ----
           Positioned(
             bottom: 0,
             left: 0,

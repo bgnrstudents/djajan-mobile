@@ -9,7 +9,6 @@ import '../models/umkm.dart';
 class SampleCatalog {
   const SampleCatalog._();
 
-  // ------------------------------------------------------------------ UMKM
   static const List<Umkm> umkms = [
     Umkm(
       id: 'umkm-bu-minten',
@@ -69,7 +68,6 @@ class SampleCatalog {
     ),
   ];
 
-  // -------------------------------------------------------------- Produk
   static const List<Product> products = [
     Product(
       id: 'p-nasi-geprek',
@@ -209,7 +207,6 @@ class SampleCatalog {
     ),
   ];
 
-  // ------------------------------------------------------------- Helpers
   static List<Product> productsOf(String umkmId) =>
       products.where((p) => p.umkmId == umkmId).toList();
 

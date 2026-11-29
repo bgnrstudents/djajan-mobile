@@ -230,7 +230,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // --------------------------------------------------------------- Header
   Widget _buildHeader() {
     return SliverAppBar(
       expandedHeight: 270,
@@ -535,7 +534,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // ---------------------------------------------------------------- Stats
   Widget _buildStatsRow(int productCount) {
     final displayRating = _avgRating > 0
         ? _avgRating.toStringAsFixed(1)
@@ -654,7 +652,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // -------------------------------------------------------------- Layanan
   Widget _buildServiceCard() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 15, 15, 13),
@@ -785,7 +782,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // ------------------------------------------------------------- Pencarian
   Widget _buildStoreSearch() {
     return Container(
       decoration: BoxDecoration(
@@ -839,7 +835,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // ------------------------------------------------------------- Filter PO
   Widget _buildOrderTypeFilter() {
     const types = ['Semua', 'Pesan Sekarang', 'Pre-Order'];
     return Container(
@@ -882,7 +877,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // --------------------------------------------------------------- Produk
   Widget _buildProductGrid() {
     final items = _filtered;
 
@@ -954,7 +948,6 @@ class _UmkmStorefrontScreenState extends State<UmkmStorefrontScreen> {
     );
   }
 
-  // ---------------------------------------------------------------- Ulasan
   Widget _buildReviewsSection() {
     return Container(
       width: double.infinity,

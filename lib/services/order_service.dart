@@ -207,7 +207,7 @@ class OrderService extends ChangeNotifier {
     return current;
   }
 
-  /// Validasi lengkap status pesanan dengan validation rules
+  /// Validasi expiry pembayaran sebelum menerima transisi status dari backend.
   static OrderStatus _validateOrderStatus({
     required OrderStatus current,
     DateTime? paymentDeadline,
@@ -216,10 +216,8 @@ class OrderService extends ChangeNotifier {
   }) {
     var validated = current;
 
-    // 1. Validasi payment expiry
     validated = _validatePaymentExpiry(validated, paymentDeadline);
 
-    // 2. Validasi status transition (jika status berubah dari backend)
     if (backendPaymentStatus != null || backendOrderStatus != null) {
       final fromBackend = _statusFromPayment(
         paymentStatus: backendPaymentStatus ?? 'pending',
@@ -859,7 +857,6 @@ class OrderService extends ChangeNotifier {
     return updated;
   }
 
-  // -------------------------------------------------------- Notifikasi
   void _notify({
     required String title,
     required String message,

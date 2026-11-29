@@ -678,7 +678,7 @@ class Order {
     final lowerOrder = orderStatus.toLowerCase().trim();
     final lowerPay = paymentStatus.toLowerCase().trim();
 
-    // 1. Ditolak / dibatalkan
+    // Prioritaskan status terminal, lalu progres pesanan dan pembayaran.
     if (lowerOrder == 'ditolak' ||
         lowerOrder == 'cancelled' ||
         lowerPay == 'failed' ||
@@ -688,7 +688,6 @@ class Order {
       return OrderStatus.cancelled;
     }
 
-    // 2. Status tahapan lanjutan (selesai, diantar, diproses)
     if (lowerOrder == 'selesai' || lowerOrder == 'completed') {
       return OrderStatus.completed;
     }
@@ -701,7 +700,6 @@ class Order {
       return OrderStatus.processing;
     }
 
-    // 3. Pembayaran sukses atau sudah diterima UMKM -> reviewing
     if (lowerPay == 'paid' ||
         lowerPay == 'settlement' ||
         lowerPay == 'capture' ||
@@ -712,7 +710,6 @@ class Order {
       return OrderStatus.reviewing;
     }
 
-    // 4. Masih menunggu pembayaran
     return OrderStatus.waitingPayment;
   }
 }

@@ -256,7 +256,6 @@ class _BotanicalLeafPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Lapisan terluar: Cahaya ambient lembut (Radial gradient glow)
     final glowPaint = Paint()
       ..shader = RadialGradient(
         center: const Alignment(0.85, -0.65),
@@ -271,7 +270,6 @@ class _BotanicalLeafPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawCircle(Offset(w * 0.88, h * 0.18), w * 0.48, glowPaint);
 
-    // 2. Daun / Kurva Organik Utama 1 (Lapisan dasar mint lembut)
     final leafPaint1 = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topRight,
@@ -295,7 +293,6 @@ class _BotanicalLeafPainter extends CustomPainter {
       ..close();
     canvas.drawPath(path1, leafPaint1);
 
-    // 3. Daun / Kurva Organik Utama 2 (Siluet daun kedua yang lebih tegas & anggun)
     final leafPaint2 = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topRight,
@@ -319,7 +316,6 @@ class _BotanicalLeafPainter extends CustomPainter {
       ..close();
     canvas.drawPath(path2, leafPaint2);
 
-    // 4. Aksen daun oval kecil / siluet organik halus di pojok kanan
     final leafPaint3 = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topRight,

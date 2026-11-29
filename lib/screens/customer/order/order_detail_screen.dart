@@ -74,8 +74,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     }
   }
 
-  // -------------------------------------------------------------- actions
-
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -513,8 +511,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     );
   }
 
-  // ----------------------------------------------------------------- build
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -646,8 +642,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       orderId: o.refId,
     );
   }
-
-  // -------------------------------------------------------- blok status
 
   /// Banner status + tahapan pesanan dalam SATU kartu.
   Widget _statusCard(Order o) {
@@ -820,7 +814,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // ---- kepala: banner status
+
           Container(
             width: double.infinity,
             color: toneBg,
@@ -946,7 +940,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
               ],
             ),
           ),
-          // ---- badan: tahapan pesanan
+
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
             child: Column(
@@ -1082,8 +1076,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     );
   }
 
-  // ------------------------------------------------------------- tahapan
-
   String _shortName(String n) {
     for (final p in ['Dapur ', 'Toko ', 'Warung ']) {
       if (n.startsWith(p)) return n.substring(p.length);
@@ -1093,12 +1085,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
 
   String _dayMonth(DateTime d) => '${d.day} ${fmtDate(d).split(' ')[1]}';
 
-  /// (jumlah langkah selesai, langkah yang sedang aktif).
-  ///
-  /// Disesuaikan secara dinamis menurut metode pembayaran:
-  /// - Midtrans: Pembayaran di awal (Tahap 2) sebelum ditinjau UMKM.
-  /// - COD: Pembayaran tunai di akhir (Tahap 5) saat pesanan tiba.
-  /// - Transfer Desa / QRIS: Alur konfirmasi PO -> Bayar Tagihan -> Masak.
+  /// Hitung progres timeline sesuai status dan metode pembayaran.
   ({int done, int? active}) _progress(Order o) {
     if (o.status == OrderStatus.cancelled) {
       return (done: 0, active: null);
@@ -1110,16 +1097,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     if (o.paymentMethod == PaymentMethod.midtrans) {
       switch (o.status) {
         case OrderStatus.waitingPayment:
-          // Tahap 1 (Pesanan Dibuat) selesai, Tahap 2 (Pembayaran QRIS) aktif
           return (done: 1, active: 2);
         case OrderStatus.reviewing:
-          // Tahap 1 & 2 selesai, Tahap 3 (Ditinjau & Dikonfirmasi UMKM) aktif
           return (done: 2, active: 3);
         case OrderStatus.processing:
-          // Tahap 1, 2, 3 selesai, Tahap 4 (Diproses Dapur) aktif
           return (done: 3, active: 4);
         case OrderStatus.delivering:
-          // Tahap 1, 2, 3, 4 selesai, Tahap 5 (Pengantaran/Ambil) aktif
           return (done: 4, active: 5);
         default:
           return (done: 1, active: 2);
@@ -1128,19 +1111,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       switch (o.status) {
         case OrderStatus.waitingPayment:
         case OrderStatus.reviewing:
-          // Tahap 1 (Pesanan Terkirim) selesai, Tahap 2 (Ditinjau & Dikonfirmasi UMKM) aktif
           return (done: 1, active: 2);
         case OrderStatus.processing:
-          // Tahap 1 & 2 selesai, Tahap 3 (Diproses Dapur) aktif
           return (done: 2, active: 3);
         case OrderStatus.delivering:
-          // Tahap 1, 2, 3 selesai, Tahap 4 (Pengantaran/Siap Diambil) aktif
           return (done: 3, active: 4);
         default:
           return (done: 1, active: 2);
       }
     } else {
-      // Skema Transfer Desa / QRIS Manual (PO Katering Tradisional)
       switch (o.status) {
         case OrderStatus.waitingPayment:
           return o.hasProof ? (done: 2, active: 3) : (done: 1, active: 2);
@@ -1185,7 +1164,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
             Icons.storefront_outlined,
           );
 
-    // 1. ALUR KHUSUS MIDTRANS (Bayar instan di awal sebelum diproses)
+    // Susun timeline berbeda untuk Midtrans, COD, dan transfer/QRIS manual.
     if (o.paymentMethod == PaymentMethod.midtrans) {
       final isPaid = o.status != OrderStatus.waitingPayment;
       return <_Step>[
@@ -1216,7 +1195,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       ];
     }
 
-    // 2. ALUR KHUSUS COD (Bayar tunai di akhir saat pesanan tiba)
     if (o.paymentMethod == PaymentMethod.cod) {
       return <_Step>[
         _Step(
@@ -1246,7 +1224,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       ];
     }
 
-    // 3. ALUR MANUAL TRANSFER / QRIS DESA (PO Katering Tradisional)
     final prog = _progress(o);
     String manualPayDesc;
     if (o.hasProof) {
@@ -1448,8 +1425,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       ),
     );
   }
-
-  // ------------------------------------------- kartu per UMKM (produk + kirim)
 
   Widget _vendorCard(Order o, OrderVendor v) {
     return OrderCard(
@@ -1676,7 +1651,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (v.requiredAt != null)
+          if (v.requiredAt != null && v.isPreOrder)
             field(
               Icons.calendar_month_outlined,
               'WAKTU DIBUTUHKAN',
@@ -1854,8 +1829,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     );
   }
 
-  // ---------------------------------------------------------------- proof
-
   Widget _proofCard(Order o) {
     return OrderCard(
       child: Row(
@@ -1914,8 +1887,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       ),
     );
   }
-
-  // -------------------------------------------------------------- payment
 
   Widget _paymentCard(Order o) {
     final bool isDpOrder = o.nominalDp > 0 && o.sisaBayar > 0;
@@ -2109,8 +2080,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       ),
     );
   }
-
-  // -------------------------------------------------------------- actions
 
   Widget _actions(Order o) {
     final main = o.mainVendor;

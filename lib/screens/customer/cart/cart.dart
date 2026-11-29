@@ -29,6 +29,7 @@ class CartScreen extends StatefulWidget {
 class _CartScreenState extends State<CartScreen> {
   final CartService _cartService = CartService();
 
+  /// Menjaga jumlah tetap sesuai minimum PO dan stok yang tersedia.
   Future<void> _showQuantityDialog(CartLine item) async {
     final controller = TextEditingController(text: '${item.quantity}');
     final isPo = item.type == OrderType.preOrder;
@@ -139,6 +140,7 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  /// Setelah login berhasil, melanjutkan checkout untuk grup ini.
   Future<bool?> _showLoginRequiredSheet(CartGroup group) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -244,6 +246,7 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  /// Memvalidasi login dan minimum PO sebelum membuka checkout.
   Future<void> _checkoutGroup(CartGroup group) async {
     final auth = context.read<AuthService>();
     if (!auth.isLoggedIn || !auth.isPelanggan) {
@@ -272,6 +275,7 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  /// Menghapus seluruh item grup setelah konfirmasi pengguna.
   Future<void> _confirmRemoveGroup(CartGroup group) async {
     final modeLabel = group.isPreOrder ? 'Pre-Order' : 'Ready Stock';
     final ok = await showDialog<bool>(
@@ -304,6 +308,7 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  /// Menghormati callback khusus dan mencegah route tertutup ikut di-pop.
   void _handleBackPressed(BuildContext context) {
     if (widget.onBack != null) {
       widget.onBack!();

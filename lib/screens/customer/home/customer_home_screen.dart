@@ -195,7 +195,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // ---------------------------------------------------------- UMKM Section
   Widget _buildUmkmSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

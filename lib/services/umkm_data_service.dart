@@ -16,7 +16,6 @@ class UmkmDataService extends ChangeNotifier {
   bool _memuat = false;
   String? _pesanError;
 
-  // ------------------------------------------------------------- getter
   UmkmProfile get profile => _profile!;
   bool get sudahLogin => _profile != null;
   List<Produk> get produkList => List.unmodifiable(_produkList);
@@ -35,7 +34,6 @@ class UmkmDataService extends ChangeNotifier {
     return null;
   }
 
-  // ------------------------------------------------------------- LOGIN
   Future<void> login(String identifier, String password) async {
     final data = await ApiService.post('login', {
       'identifier': identifier.trim(),
@@ -43,17 +41,28 @@ class UmkmDataService extends ChangeNotifier {
     });
     final hasil = data as Map<String, dynamic>;
     ApiService.setToken(hasil['token']?.toString());
-    _profile = UmkmProfile.fromJson(hasil);
+    final nextProfile = UmkmProfile.fromJson(hasil);
+    if (_profile != null && _profile!.idUmkm != nextProfile.idUmkm) {
+      _produkList.clear();
+      _pesananList.clear();
+      _ringkasan = const RingkasanDashboard();
+    }
+    _profile = nextProfile;
     notifyListeners();
   }
 
   void loadProfileFromLogin(Map<String, dynamic> data) {
-    _profile = UmkmProfile.fromJson(data);
+    final nextProfile = UmkmProfile.fromJson(data);
+    if (_profile != null && _profile!.idUmkm != nextProfile.idUmkm) {
+      _produkList.clear();
+      _pesananList.clear();
+      _ringkasan = const RingkasanDashboard();
+    }
+    _profile = nextProfile;
     _pesanError = null;
     notifyListeners();
   }
 
-  // -------------------------------------------------------- REGISTRASI
   Future<String> register({
     required String namaUsaha,
     required String spesialis,
@@ -89,7 +98,6 @@ class UmkmDataService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --------------------------------------------------- MUAT SELURUH DATA
   /// Dipanggil saat dashboard dibuka dan setiap kali pengguna menarik layar
   /// untuk refresh (pull-to-refresh).
   Future<void> muatSemua({bool tampilkanLoading = true}) async {
@@ -148,7 +156,6 @@ class UmkmDataService extends ChangeNotifier {
     }
   }
 
-  // -------------------------------------------------------- MUAT SATUAN
   Future<void> _muatProduk() async {
     final data = await ApiService.get(
       'produk_list',
@@ -182,8 +189,6 @@ class UmkmDataService extends ChangeNotifier {
     );
     _ringkasan = RingkasanDashboard.fromJson(data as Map<String, dynamic>);
   }
-
-  // =================================================== CRUD PRODUK
 
   /// CREATE — menyimpan produk baru ke tabel `produk`, beserta fotonya.
   Future<String> tambahProduk({
@@ -276,8 +281,6 @@ class UmkmDataService extends ChangeNotifier {
     return '"${produk.namaProduk}" dihapus dari database.';
   }
 
-  // ============================================ PROFIL & PENGATURAN =====
-
   /// Menyimpan seluruh pengaturan pembayaran & pengiriman ke tabel `umkm`.
   Future<String> simpanPengaturan({
     required bool tokoAktif,
@@ -286,8 +289,9 @@ class UmkmDataService extends ChangeNotifier {
     required bool pickupAktif,
     required bool kurirWargaAktif,
     required int biayaPengantaran,
+    int? tarifPerKm,
   }) async {
-    final data = await ApiService.post('profil_update', {
+    final payload = <String, dynamic>{
       'id_umkm': _profile!.idUmkm,
       'toko_aktif': tokoAktif,
       'transfer_bank_aktif': false,
@@ -296,7 +300,11 @@ class UmkmDataService extends ChangeNotifier {
       'pickup_aktif': pickupAktif,
       'kurir_warga_aktif': kurirWargaAktif,
       'biaya_pengantaran': biayaPengantaran,
-    });
+    };
+    if (tarifPerKm != null) {
+      payload['tarif_per_km'] = tarifPerKm;
+    }
+    final data = await ApiService.post('profil_update', payload);
     _profile = UmkmProfile.fromJson(data as Map<String, dynamic>);
     notifyListeners();
     return 'Pengaturan tersimpan di database.';
@@ -313,6 +321,7 @@ class UmkmDataService extends ChangeNotifier {
     required double jarakMaksimalKm,
     required List<ZonaOngkir> zonaOngkir,
     int? biayaPengantaran,
+    int? tarifPerKm,
   }) async {
     final payload = <String, dynamic>{
       'id_umkm': _profile!.idUmkm,
@@ -324,6 +333,9 @@ class UmkmDataService extends ChangeNotifier {
     };
     if (biayaPengantaran != null) {
       payload['biaya_pengantaran'] = biayaPengantaran;
+    }
+    if (tarifPerKm != null) {
+      payload['tarif_per_km'] = tarifPerKm;
     }
     final data = await ApiService.post('ongkir_simpan', payload);
     _profile = UmkmProfile.fromJson(data as Map<String, dynamic>);
@@ -401,8 +413,6 @@ class UmkmDataService extends ChangeNotifier {
     }
     return 'Kata sandi berhasil diperbarui.';
   }
-
-  // ==================================================== PESANAN
 
   /// Menerima pesanan: status berubah di database & stok otomatis berkurang.
   Future<String> terimaPesanan(String idPesanan) async {

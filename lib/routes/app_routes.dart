@@ -5,7 +5,6 @@ class AppRoutes {
   static const String customerHome = '/customer/home';
   static const String cart = '/cart';
 
-  // --- ROUTES UMKM (owner/seller) ---
   static const String umkmDashboard = '/umkm/dashboard';
   static const String umkmTambahProduk = '/umkm/tambah-produk';
   static const String umkmDetailPesanan = '/umkm/detail-pesanan';

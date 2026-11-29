@@ -152,7 +152,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header info
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
             child: Row(
@@ -235,7 +234,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
             ),
           ),
 
-          // Peta OpenStreetMap (flutter_map)
           Container(
             height: 180,
             margin: const EdgeInsets.symmetric(horizontal: 14),
@@ -262,7 +260,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
                       userAgentPackageName: 'com.djajan.mobile',
                       maxZoom: 19,
                     ),
-                    // Garis rute pengantaran
                     PolylineLayer(
                       polylines: _route == null
                           ? <Polyline<Object>>[]
@@ -279,10 +276,8 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
                               ),
                             ],
                     ),
-                    // Marker UMKM & Pembeli
                     MarkerLayer(
                       markers: [
-                        // Pin Toko UMKM
                         Marker(
                           point: widget.origin,
                           width: 42,
@@ -293,7 +288,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
                             label: 'UMKM',
                           ),
                         ),
-                        // Pin Rumah Pembeli
                         Marker(
                           point: widget.destination,
                           width: 42,
@@ -338,7 +332,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
                     ),
                   ),
 
-                // Tombol reset view / center
                 Positioned(
                   top: 8,
                   right: 8,
@@ -366,7 +359,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
             ),
           ),
 
-          // Detail Alamat & Patokan
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Container(
@@ -434,7 +426,6 @@ class _OrderDeliveryMapCardState extends State<OrderDeliveryMapCard> {
             ),
           ),
 
-          // Tombol Aksi
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
             child: Row(

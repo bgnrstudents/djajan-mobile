@@ -26,6 +26,10 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID', null);
   Intl.defaultLocale = 'id_ID';
 
+  // Naikkan kapasitas memory image cache agar gambar tidak cepat di-evict
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20; // 200 MB
+  PaintingBinding.instance.imageCache.maximumSize = 2000;
+
   runApp(const DjajanApp());
 }
 
@@ -57,7 +61,6 @@ class DjajanApp extends StatelessWidget {
           AppRoutes.customerHome: (context) => const CustomerHomeScreen(),
           AppRoutes.cart: (context) => const CartScreen(),
 
-          // --- ROUTES UMKM (owner/seller) ---
           AppRoutes.umkmDashboard: (context) => DashboardUmkmScreen(),
           AppRoutes.umkmTambahProduk: (context) => TambahProdukScreen(),
           AppRoutes.umkmDetailPesanan: (context) =>

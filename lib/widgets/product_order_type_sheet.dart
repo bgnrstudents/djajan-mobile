@@ -117,7 +117,6 @@ class _ProductOrderTypeSheetWidgetState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          // Drag handle
           Center(
             child: Container(
               width: 40,
@@ -130,7 +129,6 @@ class _ProductOrderTypeSheetWidgetState
           ),
           const SizedBox(height: 16),
 
-          // Header Produk Ringkas
           Row(
             children: [
               ClipRRect(
@@ -189,7 +187,6 @@ class _ProductOrderTypeSheetWidgetState
           ),
           const SizedBox(height: 14),
 
-          // Pilihan 1: Ready Stock (Pesan Sekarang)
           _buildOptionCard(
             type: OrderType.instant,
             title: 'Pesan Sekarang (Ready Stock)',
@@ -203,7 +200,6 @@ class _ProductOrderTypeSheetWidgetState
           ),
           const SizedBox(height: 10),
 
-          // Pilihan 2: Pre-Order (PO Acara)
           _buildOptionCard(
             type: OrderType.preOrder,
             title: 'Pre-Order (PO Acara / Katering)',
@@ -217,7 +213,6 @@ class _ProductOrderTypeSheetWidgetState
           ),
           const SizedBox(height: 20),
 
-          // Kontrol Kuantitas
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -283,7 +278,6 @@ class _ProductOrderTypeSheetWidgetState
           ),
           const SizedBox(height: 20),
 
-          // Subtotal & Tombol Tambah
           Row(
             children: [
               Expanded(

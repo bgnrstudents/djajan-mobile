@@ -28,7 +28,6 @@ class FavoriteService extends ChangeNotifier {
     }
   }
 
-  // ----------------------------------------------------------- Produk
   bool isProductFavorite(String productId) => _productIds.contains(productId);
 
   /// Mengembalikan `true` bila produk kini menjadi favorit.
@@ -43,7 +42,6 @@ class FavoriteService extends ChangeNotifier {
     return !wasFavorite;
   }
 
-  // ------------------------------------------------------------- UMKM
   bool isUmkmFavorite(String umkmId) => _umkmIds.contains(umkmId);
 
   /// Mengembalikan `true` bila UMKM kini menjadi favorit.
@@ -58,7 +56,6 @@ class FavoriteService extends ChangeNotifier {
     return !wasFavorite;
   }
 
-  // ------------------------------------------------------------- Query
   int get productCount => _productIds.length;
   int get umkmCount => _umkmIds.length;
   int get totalCount => productCount + umkmCount;
@@ -100,7 +97,6 @@ class FavoriteService extends ChangeNotifier {
     });
   }
 
-  // ------------------------------------------------------------- Reset
   void clear() {
     _productIds.clear();
     _umkmIds.clear();

@@ -36,9 +36,10 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
   @override
   void initState() {
     super.initState();
-    // Muat data dari server segera setelah dashboard tampil.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<UmkmDataService>().muatSemua();
+      final service = context.read<UmkmDataService>();
+      final sudahPunyaData = service.produkList.isNotEmpty;
+      service.muatSemua(tampilkanLoading: !sudahPunyaData);
     });
   }
 
@@ -65,7 +66,6 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
       if (session.role != AuthRole.pelanggan) {
         throw ApiException('Mode pelanggan tidak berhasil diaktifkan.');
       }
-      context.read<UmkmDataService>().clearState();
       Navigator.of(
         context,
         rootNavigator: true,
@@ -98,10 +98,8 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
       backgroundColor: const Color(0xFFF3F7F3),
       body: Stack(
         children: [
-          // 1. Decorative Botanical Leaf Gradient Header (ala referensi mockup)
           const HeaderBotanicalBackdrop(height: 250),
 
-          // 2. Main Content (Scrollable dengan Header di dalam masing-masing tab)
           SafeArea(
             child:
                 service.memuat &&
@@ -155,7 +153,6 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
   }
 }
 
-// ======================================================== TAB BERANDA ===
 class _TabBeranda extends StatelessWidget {
   final UmkmDataService service;
   final ValueChanged<int> onPindahTab;
@@ -194,7 +191,6 @@ class _TabBeranda extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
         children: [
-          // 0. HEADER BERANDA ALA MOCKUP (Seamless Edge-to-Edge)
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
             child: Row(
@@ -380,7 +376,6 @@ class _TabBeranda extends StatelessWidget {
             ),
           ),
 
-          // 1. HERO CARD PENDAPATAN + GRAFIK 7 HARI + KAS/SALDO
           _HeroPendapatanCard(
             totalPendapatan: totalPendapatan,
             jumlahPesananPendapatan: jumlahPesananPendapatan,
@@ -392,7 +387,6 @@ class _TabBeranda extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // BANNER PERINGATAN KEWAJIBAN COD
           if (r.peringatanKewajibanCod) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -455,7 +449,6 @@ class _TabBeranda extends StatelessWidget {
             ),
           ],
 
-          // 1.5 INFO BIAYA LAYANAN PLATFORM (DITANGGUNG PEMBELI)
           _BannerStatusKomisi(
             komisiPlatform: periodeBulanan
                 ? r.komisiPeriode
@@ -464,7 +457,6 @@ class _TabBeranda extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // 2. RINGKASAN USAHA
           const Padding(
             padding: EdgeInsets.only(bottom: 10),
             child: Text('Ringkasan Usaha', style: OT.cardTitle),
@@ -564,7 +556,6 @@ class _TabBeranda extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // 3. PESANAN TERBARU
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -849,7 +840,6 @@ class _TabBeranda extends StatelessWidget {
           ],
           const SizedBox(height: 18),
 
-          // 4. PERINGATAN STOK HABIS
           if (stokHabis > 0) ...[
             InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -899,7 +889,6 @@ class _TabBeranda extends StatelessWidget {
   }
 }
 
-// TAB PRODUK
 class _TabProduk extends StatefulWidget {
   final UmkmDataService service;
   final String kataKunci;
@@ -1187,7 +1176,6 @@ class _TabProdukState extends State<_TabProduk> {
         (kategoriAktif == 'Semua' ? 0 : 1) +
         (_statusDipilih == 'Semua' ? 0 : 1);
 
-    // Filter berdasarkan kata kunci & kategori
     final produkList = semua.where((p) {
       final cocokKunci =
           widget.kataKunci.isEmpty ||
@@ -1331,7 +1319,6 @@ class _TabProdukState extends State<_TabProduk> {
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 170),
             children: [
-              // 0. HEADER SCROLLABLE KATALOG PRODUK ALA MOCKUP (Seamless Edge-to-Edge)
               const UmkmHeaderRow(
                 padding: EdgeInsets.fromLTRB(0, 4, 0, 16),
                 iconBadge: UmkmSquircleIcon(icon: Icons.inventory_2_rounded),
@@ -1339,7 +1326,6 @@ class _TabProdukState extends State<_TabProduk> {
                 subtitle: 'Kelola produk dan stok jualanmu',
               ),
 
-              // 1. STATISTIK SUMMARY CARD (3 Kolom ala referensi)
               Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
@@ -1367,7 +1353,6 @@ class _TabProdukState extends State<_TabProduk> {
               ),
               const SizedBox(height: 14),
 
-              // 2. SEARCH BAR + FILTER BUTTON
               Row(
                 children: [
                   Expanded(
@@ -1461,7 +1446,6 @@ class _TabProdukState extends State<_TabProduk> {
               ),
               const SizedBox(height: 12),
 
-              // 3. CATEGORY PILLS BAR (Semua, Kategori dinamis, Draft)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
@@ -1522,7 +1506,6 @@ class _TabProdukState extends State<_TabProduk> {
                         ),
                       );
                     }),
-                    // Pill Tambahan: Draft
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: InkWell(
@@ -1666,7 +1649,6 @@ class _TabProdukState extends State<_TabProduk> {
                 const SizedBox(height: 12),
               ],
 
-              // 4. LIST PRODUK
               if (produkList.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 24),
@@ -1700,7 +1682,6 @@ class _TabProdukState extends State<_TabProduk> {
             ],
           ),
 
-          // 5. BANNER CTA "TAMBAH PRODUK BARU" (Sticky di Bawah)
           Positioned(
             left: 16,
             right: 16,
@@ -1854,7 +1835,6 @@ class _HeroPendapatanCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Aksen lingkaran transparan lembut agar kartu lebih berdimensi
           Positioned(
             right: -34,
             top: -36,
@@ -2046,7 +2026,6 @@ class _HeroPendapatanCard extends StatelessWidget {
                 ),
               ),
 
-              // Panel kaca transparan di bagian bawah kartu: Kas Tunai vs Saldo Siap Cair
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 child: Container(
@@ -2553,7 +2532,6 @@ class _KartuProdukState extends State<_KartuProduk> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // FOTO PRODUK SQUARE DENGAN BADGE STATUS READY / PO
             GestureDetector(
               onTap: () => tampilkanZoomGambarJaringan(context, p.gambarUrl),
               child: Stack(
@@ -2566,8 +2544,6 @@ class _KartuProdukState extends State<_KartuProduk> {
                       height: 104,
                       radius: 16,
                       ikonKosong: _ikonKategoriProduk(p.kategori),
-                      cacheBuster: DateTime.now().millisecondsSinceEpoch
-                          .toString(),
                     ),
                   ),
                   Positioned(
@@ -2623,12 +2599,10 @@ class _KartuProdukState extends State<_KartuProduk> {
             ),
             const SizedBox(width: 12),
 
-            // DETAIL KONTEN TENGAH & AKSI
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // NAMA PRODUK & TOMBOL MEATBALL 3-TITIK
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2739,7 +2713,6 @@ class _KartuProdukState extends State<_KartuProduk> {
                   ),
                   const SizedBox(height: 2),
 
-                  // HARGA PRODUK
                   Text(
                     rupiah(p.harga),
                     style: const TextStyle(
@@ -2751,7 +2724,6 @@ class _KartuProdukState extends State<_KartuProduk> {
                   ),
                   const SizedBox(height: 6),
 
-                  // BADGE CHIPS KATEGORI & STOK / MODE
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
@@ -2821,7 +2793,6 @@ class _KartuProdukState extends State<_KartuProduk> {
                   ),
                   const SizedBox(height: 5),
 
-                  // INFO STOK & SWITCH TOGGLE TAYANG (Pojok Kanan Bawah)
                   Row(
                     children: [
                       if (p.modePenjualan != ModePenjualan.preOrder)
@@ -2920,7 +2891,6 @@ class _KartuProdukState extends State<_KartuProduk> {
   }
 }
 
-// ======================================================= TAB PESANAN ===
 class _TabPesanan extends StatefulWidget {
   final UmkmDataService service;
   final Future<void> Function() onRefresh;
@@ -3172,7 +3142,6 @@ class _TabPesananState extends State<_TabPesanan> {
         .where((p) => p.status == StatusPesanan.poBaru)
         .length;
 
-    // Filter berdasarkan kata kunci, status tab/filter, dan jenis
     final pesananTersaring = semua.where((p) {
       final cocokKunci =
           _kataKunci.isEmpty ||
@@ -3195,7 +3164,6 @@ class _TabPesananState extends State<_TabPesanan> {
       return cocokKunci && cocokStatus && cocokJenis;
     }).toList();
 
-    // Grouping pesanan berdasarkan Tanggal (Hari)
     final Map<String, List<Pesanan>> pesananPerTanggal = {};
     for (final p in pesananTersaring) {
       final kunciTanggal = DateFormat(
@@ -3206,7 +3174,6 @@ class _TabPesananState extends State<_TabPesanan> {
     }
     final listTanggal = pesananPerTanggal.keys.toList();
 
-    // Daftar status untuk horizontal pills
     final statusTabs = [
       (kode: 'semua', label: 'Semua', count: semua.length),
       (
@@ -3250,7 +3217,6 @@ class _TabPesananState extends State<_TabPesanan> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
         children: [
-          // 0. HEADER SCROLLABLE PESANAN ALA MOCKUP (Seamless Edge-to-Edge)
           const UmkmHeaderRow(
             padding: EdgeInsets.fromLTRB(0, 4, 0, 16),
             iconBadge: UmkmSquircleIcon(icon: Icons.shopping_bag_rounded),
@@ -3258,7 +3224,6 @@ class _TabPesananState extends State<_TabPesanan> {
             subtitle: 'Kelola pesanan dan transaksi',
           ),
 
-          // 1. STATISTIK PESANAN SUMMARY (Total Pesanan | Perlu Tindakan)
           Container(
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
@@ -3268,7 +3233,6 @@ class _TabPesananState extends State<_TabPesanan> {
             ),
             child: Row(
               children: [
-                // Total Pesanan
                 Expanded(
                   child: Material(
                     color: Colors.transparent,
@@ -3361,7 +3325,6 @@ class _TabPesananState extends State<_TabPesanan> {
                 ),
                 Container(width: 1, height: 36, color: const Color(0xFFD6E2D6)),
 
-                // Perlu Tindakan
                 Expanded(
                   child: Material(
                     color: Colors.transparent,
@@ -3455,7 +3418,6 @@ class _TabPesananState extends State<_TabPesanan> {
           ),
           const SizedBox(height: 14),
 
-          // 2. STATUS PILLS HORIZONTAL WITH COUNTER
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -3526,7 +3488,6 @@ class _TabPesananState extends State<_TabPesanan> {
           ),
           const SizedBox(height: 14),
 
-          // 3. SEARCH BAR + FILTER BUTTON
           Row(
             children: [
               Expanded(
@@ -3610,7 +3571,6 @@ class _TabPesananState extends State<_TabPesanan> {
           ),
           const SizedBox(height: 16),
 
-          // 4. DAFTAR PESANAN BERDASARKAN GROUP TANGGAL
           if (pesananTersaring.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 40),
@@ -3630,7 +3590,6 @@ class _TabPesananState extends State<_TabPesanan> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Group Header Tanggal
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
@@ -3684,7 +3643,6 @@ class _TabPesananState extends State<_TabPesanan> {
                     ),
                   ),
 
-                  // Cards Pesanan Hari Ini
                   ...pesananHariIni.map(
                     (p) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -3762,7 +3720,6 @@ class _KartuPesananBaru extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. HEADER CARD: ID PESANAN, BADGE JENIS, BADGE STATUS, TITIK 3
             Row(
               children: [
                 Expanded(
@@ -3780,7 +3737,6 @@ class _KartuPesananBaru extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
 
-                // Badge Jenis (Pre-Order / Ready)
                 if (p.isPreOrder)
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -3845,7 +3801,6 @@ class _KartuPesananBaru extends StatelessWidget {
                   ),
                 const SizedBox(width: 6),
 
-                // Badge Status
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -3871,7 +3826,6 @@ class _KartuPesananBaru extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // 2. BODY CARD: FOTO MENU SQUARE & INFO LENGKAP
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -3886,8 +3840,6 @@ class _KartuPesananBaru extends StatelessWidget {
                           width: 80,
                           height: 80,
                           radius: 14,
-                          cacheBuster: DateTime.now().millisecondsSinceEpoch
-                              .toString(),
                         )
                       : Container(
                           width: 80,
@@ -3979,7 +3931,6 @@ class _KartuPesananBaru extends StatelessWidget {
             const Divider(height: 1, color: Color(0xFFF1F3F1)),
             const SizedBox(height: 10),
 
-            // 3. FOOTER CARD: PENDAPATAN BERSIH & LIHAT DETAIL
             Row(
               children: [
                 Column(

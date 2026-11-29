@@ -112,8 +112,6 @@ class OT {
   );
 }
 
-// ------------------------------------------------------------ Header Reusable
-
 /// Header standar untuk halaman utama Djajan.
 /// Digunakan di Home, Pesanan, Keranjang, Profil untuk konsistensi.
 class DjajanPageHeader extends StatelessWidget {
@@ -141,9 +139,7 @@ class DjajanPageHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Leading (back button)
           if (leading != null) ...[leading!, const SizedBox(width: 8)],
-          // Left side: title+subtitle atau custom widget
           Expanded(
             child:
                 leftWidget ??
@@ -161,15 +157,12 @@ class DjajanPageHeader extends StatelessWidget {
                   ],
                 ),
           ),
-          // Right action
           if (rightAction != null) ...[const SizedBox(width: 12), rightAction!],
         ],
       ),
     );
   }
 }
-
-// ------------------------------------------------------------ formatters
 
 String rupiah(num v) {
   final neg = v < 0;
@@ -209,8 +202,6 @@ String fmtDateTime(DateTime d) =>
     _hasSpecificTime(d) ? '${fmtDate(d)} (${fmtTime(d)})' : fmtDate(d);
 String fmtDateComma(DateTime d) =>
     _hasSpecificTime(d) ? '${fmtDate(d)}, ${fmtTime(d)}' : fmtDate(d);
-
-// --------------------------------------------------------------- helpers
 
 void showToast(BuildContext context, String message, {bool error = false}) {
   final m = ScaffoldMessenger.of(context);
@@ -264,14 +255,13 @@ Future<void> openWhatsApp(
 
   bool ok = false;
 
-  // 1. Coba buka langsung ke aplikasi WhatsApp
+  // Mencoba aplikasi WhatsApp, lalu tautan web, dan menyalin tautan jika gagal.
   try {
     ok = await launchUrl(directUri, mode: LaunchMode.externalApplication);
   } catch (_) {
     ok = false;
   }
 
-  // 2. Fallback: Buka melalui wa.me external browser / app handler
   if (!ok) {
     try {
       ok = await launchUrl(webUri, mode: LaunchMode.externalApplication);
@@ -280,7 +270,6 @@ Future<void> openWhatsApp(
     }
   }
 
-  // 3. Fallback: Buka platform default
   if (!ok) {
     try {
       ok = await launchUrl(webUri, mode: LaunchMode.platformDefault);
@@ -289,7 +278,6 @@ Future<void> openWhatsApp(
     }
   }
 
-  // 4. Jika masih gagal, salin teks pesan ke clipboard
   if (!ok && context.mounted) {
     await copyText(
       context,
@@ -355,8 +343,6 @@ String generateOrderWhatsAppMessage(Order order, {String? umkmName}) {
 
 /// Nomor WhatsApp UMKM (contoh/fallback; nanti diambil dari data UMKM di backend).
 const String kUmkmWhatsApp = '081234567890';
-
-// ---------------------------------------------------------------- widgets
 
 class OrderHeader extends StatelessWidget {
   final String title;
@@ -726,8 +712,6 @@ class MoneyRow extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------- input filters
-
 /// Filter ketikan: karakter yang tidak diizinkan langsung tidak bisa diketik.
 /// (Validasi akhir tetap dilakukan oleh OrderValidator.)
 class OrderInput {
@@ -783,8 +767,6 @@ class OrderInput {
     LengthLimitingTextInputFormatter(120),
   ];
 }
-
-// ------------------------------------------------------ recipient editor
 
 /// Sheet ubah kontak & alamat. Semua isian divalidasi; hasil sudah dinormalisasi.
 Future<Recipient?> showRecipientSheet(

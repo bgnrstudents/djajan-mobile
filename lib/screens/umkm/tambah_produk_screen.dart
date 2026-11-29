@@ -384,7 +384,7 @@ class _TambahProdukScreenState extends State<TambahProdukScreen> {
                       child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                     children: [
-                      // =================== FOTO PRODUK (UPLOAD ASLI) ===================
+
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -466,7 +466,6 @@ class _TambahProdukScreenState extends State<TambahProdukScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // ===================== INFORMASI PRODUK ====================
                       _kartuSeksi(
                         ikon: Icons.inventory_2_outlined,
                         judul: 'Informasi Produk',
@@ -610,7 +609,6 @@ class _TambahProdukScreenState extends State<TambahProdukScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // ==================== MODE PENJUALAN ====================
                       _kartuSeksi(
                         ikon: Icons.storefront_outlined,
                         judul: 'Penjualan & ketersediaan',
@@ -1064,7 +1062,6 @@ class _TambahProdukScreenState extends State<TambahProdukScreen> {
     );
   }
 
-  // ------------------------------------------------------------ helper
   Widget _tombolMode(String label, IconData ikon, ModePenjualan mode) {
     final terpilih = _mode == mode;
     return Material(

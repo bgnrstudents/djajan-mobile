@@ -432,8 +432,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
     }
   }
 
-  // ------------------------------------------------------------------ UI
-
   @override
   Widget build(BuildContext context) {
     // Subscribe ke CatalogService di sini (dalam build) agar skemaPo
@@ -472,8 +470,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
       ),
     );
   }
-
-  // -------------------------------------------------------------- address
 
   Widget _addressCard() {
     return OrderCard(
@@ -616,8 +612,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
       ),
     );
   }
-
-  // -------------------------------------------------------- vendor / order
 
   Widget _vendorCard(_VendorDraft v) {
     return OrderCard(
@@ -1015,8 +1009,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
     );
   }
 
-  // ------------------------------------------------------------- payment
-
   Widget _paymentCard() {
     String codSubtitle = 'Bayar saat pesanan diterima';
     if (!_vendors.every((v) => v.codAvailable)) {
@@ -1177,8 +1169,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
       ),
     );
   }
-
-  // ------------------------------------------------------------- summary
 
   Widget _summaryCard() {
     return OrderCard(
@@ -1342,8 +1332,6 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
       ],
     );
   }
-
-  // ---------------------------------------------------------- bottom bar
 
   Widget _bottomBar() {
     return Container(

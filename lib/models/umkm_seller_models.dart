@@ -3,7 +3,6 @@
 /// Setiap model punya factory `fromJson` untuk membaca balasan API PHP.
 library;
 
-// =============================================================== UMKM
 class UmkmProfile {
   final int idUmkm;
   String namaUsaha;
@@ -28,7 +27,8 @@ class UmkmProfile {
   // Layanan & ongkir
   bool pickupAktif;
   bool kurirWargaAktif;
-  int biayaPengantaran; // legacy/tarif flat lama, tidak dipakai lagi untuk hitung ongkir
+  int biayaPengantaran; // tarif flat jika memakai skema flat
+  int tarifPerKm; // tarif kelipatan per kilometer jika memakai skema per_km
 
   // Lokasi dapur & ongkir berbasis zona jarak
   double? latitude;
@@ -58,6 +58,7 @@ class UmkmProfile {
     required this.pickupAktif,
     required this.kurirWargaAktif,
     required this.biayaPengantaran,
+    this.tarifPerKm = 0,
     this.latitude,
     this.longitude,
     this.radiusGratisKm = 0,
@@ -95,6 +96,7 @@ class UmkmProfile {
     pickupAktif: _bool(j['pickup_aktif']),
     kurirWargaAktif: _bool(j['kurir_warga_aktif']),
     biayaPengantaran: _int(j['biaya_pengantaran']),
+    tarifPerKm: _int(j['tarif_per_km']),
     latitude: _doubleOrNull(j['latitude']),
     longitude: _doubleOrNull(j['longitude']),
     radiusGratisKm: _double(j['radius_gratis_km']),
@@ -105,7 +107,6 @@ class UmkmProfile {
   );
 }
 
-// ====================================================== ZONA ONGKIR
 /// Satu baris zona ongkir milik satu UMKM.
 /// Aturan boundary: berlaku untuk jarak > [jarakMin] sampai <= [jarakMax]
 /// (mis. zona ">1-3 KM" berarti jarakMin = 1, jarakMax = 3).
@@ -138,7 +139,6 @@ class ZonaOngkir {
   };
 }
 
-// ============================================================= PRODUK
 enum ModePenjualan { ready, preOrder, keduanya }
 
 extension ModePenjualanX on ModePenjualan {
@@ -216,15 +216,7 @@ class Produk {
   );
 }
 
-// ============================================================ PESANAN
-enum StatusPesanan {
-  poBaru,
-  diterima,
-  diproses,
-  diantar,
-  ditolak,
-  selesai,
-}
+enum StatusPesanan { poBaru, diterima, diproses, diantar, ditolak, selesai }
 
 extension StatusPesananX on StatusPesanan {
   String get kodeDb => switch (this) {
@@ -418,7 +410,8 @@ class Pesanan {
   /// Sisa waktu konfirmasi, dihitung dari kolom `batas_konfirmasi` di database
   /// dengan fallback 24 jam untuk Pre-Order dan 30 menit untuk Ready Stock.
   Duration get sisaWaktuKonfirmasi {
-    final deadline = batasKonfirmasi ??
+    final deadline =
+        batasKonfirmasi ??
         tanggalPesan.add(
           isPreOrder ? const Duration(hours: 24) : const Duration(minutes: 30),
         );
@@ -454,10 +447,14 @@ class Pesanan {
         .toList(),
     latitudeTujuan: j['latitude_tujuan'] != null
         ? double.tryParse(j['latitude_tujuan'].toString())
-        : (j['latitude'] != null ? double.tryParse(j['latitude'].toString()) : null),
+        : (j['latitude'] != null
+              ? double.tryParse(j['latitude'].toString())
+              : null),
     longitudeTujuan: j['longitude_tujuan'] != null
         ? double.tryParse(j['longitude_tujuan'].toString())
-        : (j['longitude'] != null ? double.tryParse(j['longitude'].toString()) : null),
+        : (j['longitude'] != null
+              ? double.tryParse(j['longitude'].toString())
+              : null),
     latitudeUmkm: j['latitude_umkm'] != null
         ? double.tryParse(j['latitude_umkm'].toString())
         : null,
@@ -477,7 +474,6 @@ class Pesanan {
   );
 }
 
-// ========================================================== RINGKASAN
 class RingkasanDashboard {
   final int totalProduk;
   final int produkTayang;
@@ -545,7 +541,9 @@ class RingkasanDashboard {
         pesananBaru: _int(j['pesanan_baru']),
         pesananDiterima: _int(j['pesanan_diterima']),
         omzetDiterima: _int(j['omzet_diterima']),
-        omzetKotorDiterima: _int(j['omzet_kotor_diterima'] ?? j['omzet_diterima']),
+        omzetKotorDiterima: _int(
+          j['omzet_kotor_diterima'] ?? j['omzet_diterima'],
+        ),
         komisiSemuaWaktu: _int(j['komisi_semua_waktu']),
         periodeMulai: j['periode_mulai']?.toString() ?? '',
         periodeAkhir: j['periode_akhir']?.toString() ?? '',
@@ -583,13 +581,12 @@ class ProdukTerlaris {
   });
 
   factory ProdukTerlaris.fromJson(Map<String, dynamic> j) => ProdukTerlaris(
-        namaProduk: j['nama_produk']?.toString() ?? '',
-        jumlahTerjual: _int(j['jumlah_terjual']),
-        omzet: _int(j['omzet']),
-      );
+    namaProduk: j['nama_produk']?.toString() ?? '',
+    jumlahTerjual: _int(j['jumlah_terjual']),
+    omzet: _int(j['omzet']),
+  );
 }
 
-// ============================================ helper parsing yang aman
 int _int(dynamic v) {
   if (v is int) return v;
   if (v is double) return v.toInt();
