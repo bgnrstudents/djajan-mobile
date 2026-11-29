@@ -17,6 +17,7 @@ import '../../widgets/umkm_bottom_navigation.dart';
 import 'tambah_produk_screen.dart';
 import 'pengaturan_screen.dart';
 import 'ulasan_produk_screen.dart';
+import 'tarik_saldo_screen.dart';
 
 /// HALAMAN 2 — Dashboard UMKM.
 /// Seluruh isi halaman ini dibaca langsung dari database MySQL
@@ -384,6 +385,10 @@ class _TabBeranda extends StatelessWidget {
             periodeBulanan: periodeBulanan,
             onPilihPeriodeBulanan: onPilihPeriodeBulanan,
             pesananList: service.pesananList,
+            onTarikSaldo: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TarikSaldoScreen()),
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -1802,6 +1807,7 @@ class _HeroPendapatanCard extends StatelessWidget {
   final bool periodeBulanan;
   final ValueChanged<bool> onPilihPeriodeBulanan;
   final List<Pesanan> pesananList;
+  final VoidCallback? onTarikSaldo;
 
   const _HeroPendapatanCard({
     required this.totalPendapatan,
@@ -1811,6 +1817,7 @@ class _HeroPendapatanCard extends StatelessWidget {
     required this.periodeBulanan,
     required this.onPilihPeriodeBulanan,
     required this.pesananList,
+    this.onTarikSaldo,
   });
 
   @override
@@ -2057,11 +2064,14 @@ class _HeroPendapatanCard extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.18),
                       ),
                       Expanded(
-                        child: _HeroCashMetric(
-                          icon: Icons.account_balance_wallet_outlined,
-                          iconColor: const Color(0xFF86EFAC),
-                          label: 'Saldo Siap Cair',
-                          value: rupiah(saldoDigitalSiapCair),
+                        child: GestureDetector(
+                          onTap: onTarikSaldo,
+                          child: _HeroCashMetric(
+                            icon: Icons.account_balance_wallet_outlined,
+                            iconColor: const Color(0xFF86EFAC),
+                            label: 'Saldo Siap Cair ↗',
+                            value: rupiah(saldoDigitalSiapCair),
+                          ),
                         ),
                       ),
                     ],
