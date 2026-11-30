@@ -43,6 +43,7 @@ class RiwayatPenarikan {
   final String? bankNama;
   final String? noRekening;
   final String? atasNama;
+  final String? buktiTransferUrl;
   final DateTime? dikonfirmasiPada;
   final DateTime dibuatPada;
 
@@ -56,11 +57,13 @@ class RiwayatPenarikan {
     this.bankNama,
     this.noRekening,
     this.atasNama,
+    this.buktiTransferUrl,
     this.dikonfirmasiPada,
     required this.dibuatPada,
   });
 
   factory RiwayatPenarikan.fromJson(Map<String, dynamic> j) {
+    final rawBukti = j['bukti_transfer_url']?.toString().trim();
     return RiwayatPenarikan(
       id: (j['id'] as num?)?.toInt() ?? 0,
       nominal: (j['nominal'] as num?)?.toInt() ?? 0,
@@ -71,6 +74,8 @@ class RiwayatPenarikan {
       bankNama: j['bank_nama']?.toString(),
       noRekening: j['no_rekening']?.toString(),
       atasNama: j['atas_nama']?.toString(),
+      buktiTransferUrl:
+          (rawBukti != null && rawBukti.isNotEmpty) ? rawBukti : null,
       dikonfirmasiPada: j['dikonfirmasi_pada'] != null
           ? DateTime.tryParse(j['dikonfirmasi_pada'].toString())
           : null,

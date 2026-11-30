@@ -149,7 +149,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           children: [
             Icon(Icons.where_to_vote_outlined, color: Color(0xFF10B981)),
             SizedBox(width: 8),
-            Text('Pesanan Telah Sampai?'),
+            Expanded(child: Text('Pesanan Telah Sampai?')),
           ],
         ),
         content: Text(
