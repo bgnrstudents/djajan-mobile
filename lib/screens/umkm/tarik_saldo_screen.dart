@@ -56,18 +56,24 @@ class _TarikSaldoScreenState extends State<TarikSaldoScreen> {
     if (saldo == null) return;
 
     if (!saldo.rekeningLengkap) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Lengkapi data rekening bank di Pengaturan terlebih dahulu.'),
-        backgroundColor: Colors.orange,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Lengkapi data rekening bank di Pengaturan terlebih dahulu.',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
       return;
     }
 
     if (saldo.saldoTersedia < 25000) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Saldo minimal untuk penarikan adalah Rp 25.000.'),
-        backgroundColor: Colors.orange,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Saldo minimal untuk penarikan adalah Rp 25.000.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
       return;
     }
 
@@ -80,11 +86,15 @@ class _TarikSaldoScreenState extends State<TarikSaldoScreen> {
         onBerhasil: () {
           Navigator.pop(context);
           _muat();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Permintaan penarikan berhasil diajukan! Admin akan memproses dalam 1-2 hari kerja.'),
-            backgroundColor: Color(0xFF16A34A),
-            duration: Duration(seconds: 4),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Permintaan penarikan berhasil diajukan! Admin akan memproses dalam 1-2 hari kerja.',
+              ),
+              backgroundColor: Color(0xFF16A34A),
+              duration: Duration(seconds: 4),
+            ),
+          );
         },
       ),
     );
@@ -116,60 +126,65 @@ class _TarikSaldoScreenState extends State<TarikSaldoScreen> {
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
           : _pesanError != null
-              ? _WidgetError(pesan: _pesanError!, onRetry: _muat)
-              : RefreshIndicator(
-                  onRefresh: _muat,
-                  color: const Color(0xFF0F4B28),
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: _KartuSaldo(
-                          saldo: _saldo!,
-                          onTarik: _bukaTarikSaldo,
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-                          child: Text(
-                            'Riwayat Penarikan',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.grey.shade800,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_riwayat.isEmpty)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 32),
-                            child: Column(
-                              children: [
-                                Icon(Icons.history_rounded,
-                                    size: 48, color: Colors.grey.shade300),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'Belum ada riwayat penarikan',
-                                  style: TextStyle(
-                                      color: Colors.grey.shade500, fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, i) => _KartuRiwayat(item: _riwayat[i]),
-                            childCount: _riwayat.length,
-                          ),
-                        ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
-                    ],
+          ? _WidgetError(pesan: _pesanError!, onRetry: _muat)
+          : RefreshIndicator(
+              onRefresh: _muat,
+              color: const Color(0xFF0F4B28),
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _KartuSaldo(
+                      saldo: _saldo!,
+                      onTarik: _bukaTarikSaldo,
+                    ),
                   ),
-                ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+                      child: Text(
+                        'Riwayat Penarikan',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_riwayat.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 48,
+                              color: Colors.grey.shade300,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Belum ada riwayat penarikan',
+                              style: TextStyle(
+                                color: Colors.grey.shade500,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => _KartuRiwayat(item: _riwayat[i]),
+                        childCount: _riwayat.length,
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -185,7 +200,10 @@ class _KartuSaldo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
 
     final adaPending = saldo.sedangDiajukan > 0;
 
@@ -214,8 +232,11 @@ class _KartuSaldo extends StatelessWidget {
             // Label + ikon
             Row(
               children: [
-                const Icon(Icons.account_balance_wallet_outlined,
-                    color: Colors.white70, size: 16),
+                const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: Colors.white70,
+                  size: 16,
+                ),
                 const SizedBox(width: 6),
                 const Text(
                   'Saldo Siap Ditarik',
@@ -224,20 +245,25 @@ class _KartuSaldo extends StatelessWidget {
                 const Spacer(),
                 if (adaPending)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.amber.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                          color: Colors.amber.withValues(alpha: 0.5), width: 1),
+                        color: Colors.amber.withValues(alpha: 0.5),
+                        width: 1,
+                      ),
                     ),
                     child: const Text(
                       '⏳ Ada request pending',
                       style: TextStyle(
-                          color: Colors.amber,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600),
+                        color: Colors.amber,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
               ],
@@ -270,16 +296,20 @@ class _KartuSaldo extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.credit_card_rounded,
-                        color: Colors.white60, size: 14),
+                    const Icon(
+                      Icons.credit_card_rounded,
+                      color: Colors.white60,
+                      size: 14,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${saldo.bankNama} • ${saldo.noRekening} a.n. ${saldo.atasNama}',
                         style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontFamily: 'monospace'),
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontFamily: 'monospace',
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -293,12 +323,17 @@ class _KartuSaldo extends StatelessWidget {
                   color: Colors.orange.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                      color: Colors.orange.withValues(alpha: 0.4), width: 1),
+                    color: Colors.orange.withValues(alpha: 0.4),
+                    width: 1,
+                  ),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: Colors.orange, size: 14),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 14,
+                    ),
                     SizedBox(width: 6),
                     Text(
                       'Rekening bank belum diisi di Pengaturan',
@@ -315,7 +350,8 @@ class _KartuSaldo extends StatelessWidget {
                 onPressed: adaPending ? null : onTarik,
                 icon: const Icon(Icons.arrow_circle_up_rounded, size: 18),
                 label: Text(
-                    adaPending ? 'Menunggu Proses Admin' : 'Ajukan Penarikan'),
+                  adaPending ? 'Menunggu Proses Admin' : 'Ajukan Penarikan',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: const Color(0xFF0F4B28),
@@ -323,9 +359,12 @@ class _KartuSaldo extends StatelessWidget {
                   disabledForegroundColor: Colors.white60,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   textStyle: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 14),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ),
@@ -334,8 +373,7 @@ class _KartuSaldo extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'Total sudah dicairkan: ${fmt.format(saldo.totalDicairkan)}',
-                style:
-                    const TextStyle(color: Colors.white54, fontSize: 11),
+                style: const TextStyle(color: Colors.white54, fontSize: 11),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -364,8 +402,11 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
   final _formKey = GlobalKey<FormState>();
   bool _mengirim = false;
 
-  final _fmt =
-      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final _fmt = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
 
   @override
   void dispose() {
@@ -382,21 +423,24 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
     try {
       await PenarikanSaldoService.ajukan(
         nominal: nominal,
-        catatan: _catatanCtrl.text.trim().isEmpty ? null : _catatanCtrl.text.trim(),
+        catatan: _catatanCtrl.text.trim().isEmpty
+            ? null
+            : _catatanCtrl.text.trim(),
       );
       widget.onBerhasil();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(e.pesan),
-        backgroundColor: Colors.red.shade700,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.pesan), backgroundColor: Colors.red.shade700),
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Gagal: ${e.toString()}'),
-        backgroundColor: Colors.red.shade700,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal: ${e.toString()}'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _mengirim = false);
     }
@@ -443,8 +487,10 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
             const SizedBox(height: 20),
 
             // Nominal input
-            const Text('Nominal Penarikan',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const Text(
+              'Nominal Penarikan',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _nominalCtrl,
@@ -466,15 +512,18 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF0F4B28), width: 1.5),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF0F4B28),
+                    width: 1.5,
+                  ),
                 ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
               ),
               validator: (v) {
-                final val =
-                    int.tryParse((v ?? '').replaceAll('.', '')) ?? 0;
+                final val = int.tryParse((v ?? '').replaceAll('.', '')) ?? 0;
                 if (val < 25000) return 'Minimal Rp 25.000';
                 if (val > saldo.saldoTersedia) {
                   return 'Melebihi saldo tersedia (${_fmt.format(saldo.saldoTersedia)})';
@@ -490,36 +539,48 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
             const SizedBox(height: 12),
 
             // Tombol cepat
-            Builder(builder: (_) {
-              final vals = <int>{25000, 50000, 100000, 200000, saldo.saldoTersedia}
-                  .where((v) => v >= 25000 && v <= saldo.saldoTersedia)
-                  .toList()..sort();
-              return Wrap(
-                spacing: 8,
-                children: vals.map<Widget>((v) => ActionChip(
-                  label: Text(
-                    v == saldo.saldoTersedia
-                        ? 'Semua (${_fmt.format(v)})'
-                        : _fmt.format(v),
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  onPressed: () {
-                    final formatted = NumberFormat('#,###', 'id_ID')
-                        .format(v)
-                        .replaceAll(',', '.');
-                    _nominalCtrl.text = formatted;
-                  },
-                  padding: EdgeInsets.zero,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                )).toList(),
-              );
-            }),
+            Builder(
+              builder: (_) {
+                final vals =
+                    <int>{25000, 50000, 100000, 200000, saldo.saldoTersedia}
+                        .where((v) => v >= 25000 && v <= saldo.saldoTersedia)
+                        .toList()
+                      ..sort();
+                return Wrap(
+                  spacing: 8,
+                  children: vals
+                      .map<Widget>(
+                        (v) => ActionChip(
+                          label: Text(
+                            v == saldo.saldoTersedia
+                                ? 'Semua (${_fmt.format(v)})'
+                                : _fmt.format(v),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          onPressed: () {
+                            final formatted = NumberFormat(
+                              '#,###',
+                              'id_ID',
+                            ).format(v).replaceAll(',', '.');
+                            _nominalCtrl.text = formatted;
+                          },
+                          padding: EdgeInsets.zero,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            ),
 
             const SizedBox(height: 14),
 
             // Catatan opsional
-            const Text('Catatan (opsional)',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const Text(
+              'Catatan (opsional)',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _catatanCtrl,
@@ -536,11 +597,15 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF0F4B28), width: 1.5),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF0F4B28),
+                    width: 1.5,
+                  ),
                 ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 counterText: '',
               ),
             ),
@@ -556,14 +621,19 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.credit_card_rounded,
-                      color: Color(0xFF16A34A), size: 14),
+                  const Icon(
+                    Icons.credit_card_rounded,
+                    color: Color(0xFF16A34A),
+                    size: 14,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Transfer ke: ${saldo.bankNama} ${saldo.noRekening} a.n. ${saldo.atasNama}',
                       style: const TextStyle(
-                          fontSize: 11, color: Color(0xFF15803D)),
+                        fontSize: 11,
+                        color: Color(0xFF15803D),
+                      ),
                     ),
                   ),
                 ],
@@ -581,16 +651,21 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   textStyle: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 14),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
                 ),
                 child: _mengirim
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Text('Ajukan Sekarang'),
               ),
@@ -612,30 +687,33 @@ class _KartuRiwayat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
     final tglFmt = DateFormat('d MMM yyyy, HH:mm', 'id_ID');
 
     final (bgColor, textColor, dotColor) = switch (item.status) {
       'selesai' => (
-          const Color(0xFFF0FDF4),
-          const Color(0xFF15803D),
-          const Color(0xFF16A34A)
-        ),
+        const Color(0xFFF0FDF4),
+        const Color(0xFF15803D),
+        const Color(0xFF16A34A),
+      ),
       'diproses' => (
-          const Color(0xFFEFF6FF),
-          const Color(0xFF1D4ED8),
-          const Color(0xFF3B82F6)
-        ),
+        const Color(0xFFEFF6FF),
+        const Color(0xFF1D4ED8),
+        const Color(0xFF3B82F6),
+      ),
       'ditolak' => (
-          const Color(0xFFFFF1F2),
-          const Color(0xFFBE123C),
-          const Color(0xFFE11D48)
-        ),
+        const Color(0xFFFFF1F2),
+        const Color(0xFFBE123C),
+        const Color(0xFFE11D48),
+      ),
       _ => (
-          const Color(0xFFFFFBEB),
-          const Color(0xFF92400E),
-          const Color(0xFFF59E0B)
-        ),
+        const Color(0xFFFFFBEB),
+        const Color(0xFF92400E),
+        const Color(0xFFF59E0B),
+      ),
     };
 
     return Container(
@@ -667,10 +745,10 @@ class _KartuRiwayat extends StatelessWidget {
               item.status == 'selesai'
                   ? Icons.check_circle_outline_rounded
                   : item.status == 'ditolak'
-                      ? Icons.cancel_outlined
-                      : item.status == 'diproses'
-                          ? Icons.sync_rounded
-                          : Icons.hourglass_top_rounded,
+                  ? Icons.cancel_outlined
+                  : item.status == 'diproses'
+                  ? Icons.sync_rounded
+                  : Icons.hourglass_top_rounded,
               color: dotColor,
               size: 20,
             ),
@@ -686,12 +764,16 @@ class _KartuRiwayat extends StatelessWidget {
                     Text(
                       fmt.format(item.nominal),
                       style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 14),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
                     ),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: bgColor,
                         borderRadius: BorderRadius.circular(99),
@@ -699,9 +781,10 @@ class _KartuRiwayat extends StatelessWidget {
                       child: Text(
                         item.labelStatus,
                         style: TextStyle(
-                            color: textColor,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600),
+                          color: textColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -709,13 +792,11 @@ class _KartuRiwayat extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${item.bankNama ?? '-'} • ${item.noRekening ?? '-'}',
-                  style:
-                      TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                 ),
                 Text(
                   tglFmt.format(item.dibuatPada.toLocal()),
-                  style:
-                      TextStyle(fontSize: 10, color: Colors.grey.shade400),
+                  style: TextStyle(fontSize: 10, color: Colors.grey.shade400),
                 ),
                 if (item.catatanAdmin != null &&
                     item.catatanAdmin!.trim().isNotEmpty) ...[
@@ -723,9 +804,10 @@ class _KartuRiwayat extends StatelessWidget {
                   Text(
                     'Admin: "${item.catatanAdmin}"',
                     style: TextStyle(
-                        fontSize: 10,
-                        color: textColor,
-                        fontStyle: FontStyle.italic),
+                      fontSize: 10,
+                      color: textColor,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
                 if (item.buktiTransferUrl != null) ...[
@@ -738,7 +820,9 @@ class _KartuRiwayat extends StatelessWidget {
                       backgroundColor: const Color(0xFFF0FDF4),
                       side: const BorderSide(color: Color(0xFFBBF7D0)),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
@@ -748,8 +832,20 @@ class _KartuRiwayat extends StatelessWidget {
                     icon: const Icon(Icons.receipt_long_rounded, size: 14),
                     label: const Text(
                       'Lihat Bukti Transfer',
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ] else if (item.status == 'selesai') ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Bukti transfer belum tersedia',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey.shade400,
+                      fontStyle: FontStyle.italic,
                     ),
                   ),
                 ],
@@ -782,9 +878,7 @@ class _KartuRiwayat extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border(
-                  bottom: BorderSide(color: Colors.grey.shade200),
-                ),
+                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
               ),
               child: Row(
                 children: [
@@ -809,12 +903,16 @@ class _KartuRiwayat extends StatelessWidget {
                         const Text(
                           'Bukti Transfer',
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w700),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         Text(
                           '${fmt.format(item.nominal)} • ${item.bankNama ?? '-'}',
                           style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade600),
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -849,7 +947,7 @@ class _KartuRiwayat extends StatelessWidget {
                           child: CircularProgressIndicator(
                             value: progress.expectedTotalBytes != null
                                 ? progress.cumulativeBytesLoaded /
-                                    progress.expectedTotalBytes!
+                                      progress.expectedTotalBytes!
                                 : null,
                           ),
                         ),
@@ -860,13 +958,18 @@ class _KartuRiwayat extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.broken_image_outlined,
-                              size: 40, color: Colors.grey.shade400),
+                          Icon(
+                            Icons.broken_image_outlined,
+                            size: 40,
+                            color: Colors.grey.shade400,
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             'Gagal memuat gambar bukti transfer',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.grey.shade600),
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
                         ],
                       ),
@@ -879,14 +982,19 @@ class _KartuRiwayat extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 children: [
-                  Icon(Icons.pinch_outlined,
-                      size: 14, color: Colors.grey.shade500),
+                  Icon(
+                    Icons.pinch_outlined,
+                    size: 14,
+                    color: Colors.grey.shade500,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Cubit layar untuk memperbesar gambar',
-                      style:
-                          TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade500,
+                      ),
                     ),
                   ),
                 ],
@@ -915,12 +1023,17 @@ class _WidgetError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded,
-                size: 48, color: Colors.red.shade300),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 48,
+              color: Colors.red.shade300,
+            ),
             const SizedBox(height: 12),
-            Text(pesan,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+            Text(
+              pesan,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: onRetry,
@@ -930,7 +1043,8 @@ class _WidgetError extends StatelessWidget {
                 backgroundColor: const Color(0xFF0F4B28),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
@@ -944,12 +1058,16 @@ class _WidgetError extends StatelessWidget {
 class _RupiahFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll('.', '');
     if (digits.isEmpty) return newValue.copyWith(text: '');
     final number = int.tryParse(digits) ?? 0;
-    final formatted =
-        NumberFormat('#,###', 'id_ID').format(number).replaceAll(',', '.');
+    final formatted = NumberFormat(
+      '#,###',
+      'id_ID',
+    ).format(number).replaceAll(',', '.');
     return newValue.copyWith(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),
