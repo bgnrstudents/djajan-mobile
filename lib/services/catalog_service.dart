@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/product.dart';
 import '../models/umkm.dart';
 import 'api_service.dart';
 import 'cart_service.dart';
+import 'connectivity_service.dart';
+import 'local_database_service.dart';
 
 enum ProductSortOrder { newest, priceAscending, priceDescending }
 
@@ -38,6 +42,9 @@ class CatalogService extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
+  /// True when the displayed data came from local cache (not live API).
+  bool isFromCache = false;
+
   Future<void> load({String query = '', String category = ''}) async {
     isLoading = true;
     errorMessage = null;
@@ -45,8 +52,22 @@ class CatalogService extends ChangeNotifier {
 
     try {
       await _fetchCatalog(query: query, category: category);
+      isFromCache = false;
+
+      // Persist public catalog snapshot (only for unfiltered loads).
+      if (query.isEmpty && category.isEmpty) {
+        _saveCatalogToCache();
+      }
     } on ApiException catch (error) {
-      errorMessage = error.pesan;
+      if (error.code == 'network_error' && products.isEmpty) {
+        // First load failed — try SQLite cache.
+        final loaded = await _loadCatalogFromCache();
+        if (!loaded) {
+          errorMessage = error.pesan;
+        }
+      } else {
+        errorMessage = error.pesan;
+      }
     } finally {
       isLoading = false;
       notifyListeners();
@@ -58,6 +79,10 @@ class CatalogService extends ChangeNotifier {
   Future<void> refreshSilently({String query = '', String category = ''}) async {
     try {
       await _fetchCatalog(query: query, category: category);
+      isFromCache = false;
+      if (query.isEmpty && category.isEmpty) {
+        _saveCatalogToCache();
+      }
       notifyListeners();
     } catch (_) {}
   }
@@ -95,6 +120,54 @@ class CatalogService extends ChangeNotifier {
       if (rawCategories is List)
         ...rawCategories.map((item) => item.toString()),
     ];
+  }
+
+  // ─── SQLite cache helpers ──────────────────────────────────────────
+
+  void _saveCatalogToCache() {
+    final payload = jsonEncode({
+      'produk': products.map((p) => p.toJson()).toList(),
+      'umkm': umkms.map((u) => u.toJson()).toList(),
+      'kategori': categories.where((c) => c != 'Semua').toList(),
+    });
+    LocalDatabaseService().cacheSet(LocalDatabaseService.cacheKeyCatalog, payload);
+  }
+
+  Future<bool> _loadCatalogFromCache() async {
+    final raw = await LocalDatabaseService()
+        .cacheGet(LocalDatabaseService.cacheKeyCatalog);
+    if (raw == null) return false;
+
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final rawProducts = data['produk'];
+      final rawUmkms = data['umkm'];
+      final rawCategories = data['kategori'];
+
+      products = rawProducts is List
+          ? rawProducts
+                .whereType<Map>()
+                .map((item) => Product.fromJson(Map<String, dynamic>.from(item)))
+                .toList()
+          : const [];
+      umkms = rawUmkms is List
+          ? rawUmkms
+                .whereType<Map>()
+                .map((item) => Umkm.fromJson(Map<String, dynamic>.from(item)))
+                .toList()
+          : const [];
+      CartService().syncWithCatalog(products, umkms: umkms);
+      categories = [
+        'Semua',
+        if (rawCategories is List)
+          ...rawCategories.map((item) => item.toString()),
+      ];
+      isFromCache = true;
+      ConnectivityService().markOffline();
+      return products.isNotEmpty || umkms.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
   }
 
   List<Product> productsOf(String umkmId) =>

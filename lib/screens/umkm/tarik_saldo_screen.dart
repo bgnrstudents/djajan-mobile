@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/penarikan_saldo_model.dart';
 import '../../services/api_service.dart';
 import '../../services/penarikan_saldo_service.dart';
+import '../../widgets/offline_banner.dart';
 
 /// Layar Tarik Saldo UMKM: menampilkan saldo tersedia, form tarik, dan riwayat.
 class TarikSaldoScreen extends StatefulWidget {
@@ -416,6 +417,9 @@ class _FormTarikSaldoState extends State<_FormTarikSaldo> {
   }
 
   Future<void> _kirim() async {
+    if (!ensureOnlineAction(context, actionLabel: 'Mengajukan penarikan saldo')) {
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     final nominal = int.tryParse(_nominalCtrl.text.replaceAll('.', '')) ?? 0;
 

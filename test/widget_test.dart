@@ -442,7 +442,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Pilih produk PO di beranda -> buka UmkmStorefrontScreen
       final homeProductFinder = find.text('Nasi Kotak Ayam Geprek');
       await tester.scrollUntilVisible(
         homeProductFinder,
@@ -453,7 +452,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Jelajahi menu'), findsOneWidget);
 
-      // 2. Pilih produk PO di UMKM -> buka ProductDetailScreen
       final storeProductFinder = find.text('Nasi Kotak Ayam Geprek');
       await tester.ensureVisible(storeProductFinder);
       await tester.pumpAndSettle();
@@ -461,23 +459,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pesan Sekarang'), findsOneWidget);
 
-      // 3. Pesan Sekarang -> masuk CartScreen
       await tester.tap(find.text('Pesan Sekarang'));
       await tester.pumpAndSettle();
       expect(find.text('Keranjang Belanja'), findsOneWidget);
       expect(find.byType(DjajanBackButton), findsOneWidget);
 
-      // 4. Tekan tombol back di pojok kiri CartScreen -> kembali ke ProductDetailScreen
       await tester.tap(find.byType(DjajanBackButton));
       await tester.pumpAndSettle();
       expect(find.text('Deskripsi Produk'), findsOneWidget);
 
-      // 5. Tekan tombol back di ProductDetailScreen -> kembali ke UmkmStorefrontScreen
       await tester.tap(find.byIcon(Icons.arrow_back).first);
       await tester.pumpAndSettle();
       expect(find.text('Jelajahi menu'), findsOneWidget);
 
-      // 6. Tekan tombol back di UmkmStorefrontScreen -> kembali ke CustomerHomeScreen
       await tester.tap(find.byIcon(Icons.arrow_back).first);
       await tester.pumpAndSettle();
       expect(find.text('UMKM di Desa'), findsOneWidget);

@@ -12,9 +12,10 @@ class LocalDatabaseService {
   LocalDatabaseService._internal();
 
   static const String _dbName = 'djajan_local.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
   static const String tableUsers = 'local_users';
   static const String tableAuthLogs = 'auth_logs';
+  static const String tableCache = 'cache_entries';
 
   Database? _database;
   String? _dbPathOverrideForTesting;
@@ -40,37 +41,60 @@ class LocalDatabaseService {
       dbPath,
       version: _dbVersion,
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE $tableUsers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            remote_id TEXT,
-            nama TEXT NOT NULL,
-            email TEXT NOT NULL,
-            no_telp TEXT,
-            role TEXT NOT NULL,
-            token TEXT,
-            is_active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            last_login_at TEXT,
-            UNIQUE(email, role)
-          )
-        ''');
-
-        await db.execute('''
-          CREATE TABLE $tableAuthLogs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT NOT NULL,
-            nama TEXT,
-            role TEXT NOT NULL,
-            action TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'success',
-            created_at TEXT NOT NULL
-          )
-        ''');
+        await _createAllTables(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS $tableCache (
+              cache_key TEXT PRIMARY KEY,
+              payload TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            )
+          ''');
+        }
       },
     );
     return _database;
+  }
+
+  static Future<void> _createAllTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE $tableUsers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        remote_id TEXT,
+        nama TEXT NOT NULL,
+        email TEXT NOT NULL,
+        no_telp TEXT,
+        role TEXT NOT NULL,
+        token TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_login_at TEXT,
+        UNIQUE(email, role)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE $tableAuthLogs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL,
+        nama TEXT,
+        role TEXT NOT NULL,
+        action TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'success',
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE $tableCache (
+        cache_key TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<T> _withDb<T>(
@@ -295,6 +319,86 @@ class LocalDatabaseService {
     await _withDb<void>((db) async {
       await db.delete(tableAuthLogs);
       await db.delete(tableUsers);
+      await db.delete(tableCache);
+    }, fallback: null);
+  }
+
+  // ─── Cache API ───────────────────────────────────────────────────────
+
+  /// Cache key constants — public so services can reference them.
+  static const cacheKeyCatalog = 'catalog_public';
+  static const cacheKeyCategories = 'categories_public';
+  static const cacheKeySession = 'session_profile';
+  static const cacheKeyOrders = 'orders_customer';
+  static const cacheKeyUmkmDashboard = 'umkm_dashboard';
+
+  /// Private cache keys that must be wiped on logout.
+  static const _privateCacheKeys = [
+    cacheKeySession,
+    cacheKeyOrders,
+    cacheKeyUmkmDashboard,
+  ];
+
+  /// Store a JSON-serialisable payload under [key].
+  Future<void> cacheSet(String key, String jsonPayload) async {
+    final now = DateTime.now().toIso8601String();
+    await _withDb<void>((db) async {
+      await db.insert(
+        tableCache,
+        {'cache_key': key, 'payload': jsonPayload, 'updated_at': now},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }, fallback: null);
+  }
+
+  /// Read previously cached payload (or null if absent / not on native).
+  Future<String?> cacheGet(String key) async {
+    return _withDb<String?>(
+      (db) async {
+        final rows = await db.query(
+          tableCache,
+          columns: ['payload'],
+          where: 'cache_key = ?',
+          whereArgs: [key],
+          limit: 1,
+        );
+        return rows.isEmpty ? null : rows.first['payload'] as String?;
+      },
+      fallback: null,
+    );
+  }
+
+  /// When was this cache entry last written?
+  Future<DateTime?> cacheUpdatedAt(String key) async {
+    return _withDb<DateTime?>(
+      (db) async {
+        final rows = await db.query(
+          tableCache,
+          columns: ['updated_at'],
+          where: 'cache_key = ?',
+          whereArgs: [key],
+          limit: 1,
+        );
+        if (rows.isEmpty) return null;
+        return DateTime.tryParse(rows.first['updated_at'] as String? ?? '');
+      },
+      fallback: null,
+    );
+  }
+
+  /// Delete a single cache entry.
+  Future<void> cacheDelete(String key) async {
+    await _withDb<void>((db) async {
+      await db.delete(tableCache, where: 'cache_key = ?', whereArgs: [key]);
+    }, fallback: null);
+  }
+
+  /// Wipe private (account-specific) cache but keep public catalog data.
+  Future<void> clearPrivateCache() async {
+    await _withDb<void>((db) async {
+      for (final key in _privateCacheKeys) {
+        await db.delete(tableCache, where: 'cache_key = ?', whereArgs: [key]);
+      }
     }, fallback: null);
   }
 

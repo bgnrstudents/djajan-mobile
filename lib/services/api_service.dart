@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../config/api_config.dart';
+import 'connectivity_service.dart';
 
 /// Error yang sudah diterjemahkan ke bahasa yang dimengerti pengguna.
 class ApiException implements Exception {
@@ -118,21 +119,44 @@ class ApiService {
     Future<http.Response> Function() aksi,
   ) async {
     try {
-      return _proses(await aksi());
-    } on ApiException {
+      final result = _proses(await aksi());
+      ConnectivityService().markOnline();
+      return result;
+    } on ApiException catch (e) {
+      if (e.code == 'network_error') {
+        ConnectivityService().markOffline();
+      } else {
+        ConnectivityService().markOnline();
+      }
       rethrow;
     } on TimeoutException {
+      ConnectivityService().markOffline();
       throw ApiException(
         'Tidak dapat terhubung ke server. Periksa koneksi internet Anda dan coba kembali.',
         code: 'network_error',
       );
     } on http.ClientException catch (error) {
+      ConnectivityService().markOffline();
       debugPrint('Permintaan API gagal terhubung: $error');
       throw ApiException(
         'Tidak dapat terhubung ke server. Periksa koneksi internet Anda dan coba kembali.',
         code: 'network_error',
       );
     } catch (error) {
+      final msg = error.toString();
+      if (msg.contains('SocketException') ||
+          msg.contains('HandshakeException') ||
+          msg.contains('Failed host lookup') ||
+          msg.contains('Network is unreachable') ||
+          msg.contains('Connection refused') ||
+          msg.contains('Connection reset')) {
+        ConnectivityService().markOffline();
+        debugPrint('Permintaan API gagal jaringan: $error');
+        throw ApiException(
+          'Tidak dapat terhubung ke server. Periksa koneksi internet Anda dan coba kembali.',
+          code: 'network_error',
+        );
+      }
       debugPrint('Permintaan API mengalami kendala: $error');
       throw ApiException(
         'Terjadi kendala pada sistem. Silakan coba beberapa saat lagi.',

@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
+import 'connectivity_service.dart';
+import 'local_database_service.dart';
 import 'notification_service.dart';
 import '../models/order.dart';
 import '../models/umkm_seller_models.dart';
@@ -28,20 +32,36 @@ class OrderService extends ChangeNotifier {
     return null;
   }
 
+  bool isFromCache = false;
+
   Future<void> loadFromApi() async {
-    final data = await ApiService.get('pesanan/saya');
-    if (data is! List) {
-      throw ApiException('Format riwayat pesanan dari server tidak valid.');
+    try {
+      final data = await ApiService.get('pesanan/saya');
+      if (data is! List) {
+        throw ApiException('Format riwayat pesanan dari server tidak valid.');
+      }
+      _orders
+        ..clear()
+        ..addAll(
+          data.whereType<Map>().map(
+            (item) => Order.fromJson(Map<String, dynamic>.from(item)),
+          ),
+        );
+      isFromCache = false;
+      NotificationService().syncOrders(_orders);
+      notifyListeners();
+
+      // Persist for offline viewing.
+      _saveOrdersToCache(data);
+    } on ApiException catch (e) {
+      if (e.code == 'network_error' && _orders.isEmpty) {
+        final loaded = await _loadOrdersFromCache();
+        if (!loaded) rethrow;
+        notifyListeners();
+      } else {
+        rethrow;
+      }
     }
-    _orders
-      ..clear()
-      ..addAll(
-        data.whereType<Map>().map(
-          (item) => Order.fromJson(Map<String, dynamic>.from(item)),
-        ),
-      );
-    NotificationService().syncOrders(_orders);
-    notifyListeners();
   }
 
   void clear() {
@@ -959,4 +979,36 @@ class OrderService extends ChangeNotifier {
   static const Map<String, PaymentAccount> _accounts = {
     'umkm-bu-minten': _defaultAccount,
   };
+
+  // ─── SQLite cache helpers ──────────────────────────────────────────
+
+  void _saveOrdersToCache(List<dynamic> rawJson) {
+    try {
+      final payload = jsonEncode(rawJson);
+      LocalDatabaseService()
+          .cacheSet(LocalDatabaseService.cacheKeyOrders, payload);
+    } catch (_) {}
+  }
+
+  Future<bool> _loadOrdersFromCache() async {
+    final raw = await LocalDatabaseService()
+        .cacheGet(LocalDatabaseService.cacheKeyOrders);
+    if (raw == null) return false;
+
+    try {
+      final data = jsonDecode(raw) as List;
+      _orders
+        ..clear()
+        ..addAll(
+          data.whereType<Map>().map(
+            (item) => Order.fromJson(Map<String, dynamic>.from(item)),
+          ),
+        );
+      isFromCache = true;
+      ConnectivityService().markOffline();
+      return _orders.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 }

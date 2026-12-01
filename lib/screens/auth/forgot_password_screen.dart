@@ -23,7 +23,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  int _step = 0; // 0: Input Email, 1: Input OTP & Password Baru, 2: Sukses
+  int _step = 0;
   bool _loading = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
@@ -245,8 +245,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const _StepHeading(
             icon: Icons.lock_reset_rounded,
             title: 'Pulihkan Akses Akun',
-            description:
-                'Masukkan email terdaftar pada akun Djajan Anda untuk menerima 6 digit kode verifikasi.',
+            description: 'Masukkan email terdaftar pada akun Djajan Anda untuk menerima 6 digit kode verifikasi.',
           ),
           const SizedBox(height: 18),
           AuthTextField(
@@ -352,10 +351,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             enabled: !_loading,
             obscure: _obscureConfirm,
             textInputAction: TextInputAction.done,
-            validator: (value) => AuthValidators.ulangiKataSandi(
-              value,
-              _passwordController.text,
-            ),
+            validator: (value) =>
+                AuthValidators.ulangiKataSandi(value, _passwordController.text),
             onFieldSubmitted: (_) => _submitReset(),
             suffix: IconButton(
               tooltip: _obscureConfirm
@@ -408,9 +405,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
               ),
               TextButton.icon(
-                onPressed: _loading || _resendRemaining > 0
-                    ? null
-                    : _resendOtp,
+                onPressed: _loading || _resendRemaining > 0 ? null : _resendOtp,
                 icon: const Icon(Icons.refresh_rounded, size: 16),
                 label: Text(
                   _resendRemaining > 0
@@ -446,14 +441,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const _StepHeading(
           icon: Icons.check_circle_rounded,
           title: 'Kata Sandi Diperbarui',
-          description:
-              'Kata sandi akun Anda berhasil diatur ulang. Silakan masuk kembali menggunakan kata sandi baru Anda.',
+          description: 'Kata sandi akun Anda berhasil diatur ulang. Silakan masuk kembali menggunakan kata sandi baru Anda.',
         ),
         const SizedBox(height: 16),
         const AuthInfoBox(
           icon: Icons.verified_user_outlined,
-          text:
-              'Demi keamanan akun, gunakan kata sandi yang kuat dan jangan bagikan kode OTP kepada siapa pun.',
+          text: 'Demi keamanan akun, gunakan kata sandi yang kuat dan jangan bagikan kode OTP kepada siapa pun.',
         ),
         const SizedBox(height: 20),
         AuthPrimaryButton(

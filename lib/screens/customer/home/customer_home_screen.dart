@@ -25,6 +25,7 @@ import '../order/address_picker_sheet.dart';
 import '../product/product_detail_screen.dart';
 import '../umkm/umkm_storefront_screen.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/offline_banner.dart';
 import '../../../widgets/umkm_app_bar.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
@@ -120,19 +121,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     _catalog = Provider.of<CatalogService?>(context);
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(
-          index: currentIndex,
+        child: Column(
           children: [
-            _buildHomePage(),
-            const OrderListScreen(),
-            CartScreen(
-              onExploreProducts: () {
-                setState(() {
-                  currentIndex = 0;
-                });
-              },
+            OfflineBanner(onRetry: () => _catalog?.load()),
+            Expanded(
+              child: IndexedStack(
+                index: currentIndex,
+                children: [
+                  _buildHomePage(),
+                  const OrderListScreen(),
+                  CartScreen(
+                    onExploreProducts: () {
+                      setState(() {
+                        currentIndex = 0;
+                      });
+                    },
+                  ),
+                  const ProfilScreen(),
+                ],
+              ),
             ),
-            const ProfilScreen(),
           ],
         ),
       ),

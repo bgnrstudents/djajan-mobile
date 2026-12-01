@@ -7,6 +7,7 @@ import '../../../services/cart_service.dart';
 import '../../../services/catalog_service.dart';
 import '../../../services/customer_settings_service.dart';
 import '../../../services/order_service.dart';
+import '../../../widgets/offline_banner.dart';
 import 'address_picker_sheet.dart';
 import 'order_payment_screen.dart';
 import 'order_widgets.dart';
@@ -312,6 +313,7 @@ class _OrderCheckoutScreenState extends State<OrderCheckoutScreen> {
 
   Future<void> _submit() async {
     if (_submitting || _addressLoading) return;
+    if (!ensureOnlineAction(context, actionLabel: 'Membuat pesanan')) return;
 
     if (_recipient.addressId == null) {
       showToast(

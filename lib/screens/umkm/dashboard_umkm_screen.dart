@@ -10,6 +10,7 @@ import '../../services/umkm_data_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/offline_banner.dart';
 import '../../widgets/umkm_app_bar.dart';
 import 'detail_pesanan_screen.dart';
 import '../customer/order/order_widgets.dart';
@@ -48,12 +49,14 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
       context.read<UmkmDataService>().muatSemua(tampilkanLoading: false);
 
   Future<void> _tambahProduk() async {
+    if (!ensureOnlineAction(context, actionLabel: 'Menambah produk')) return;
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const TambahProdukScreen()));
     if (mounted) await _refresh();
   }
 
   Future<void> _switchToCustomer() async {
+    if (!ensureOnlineAction(context, actionLabel: 'Berpindah mode')) return;
     showModeSwitchLoadingDialog(
       context,
       title: 'Beralih ke Mode Pelanggan',
@@ -102,46 +105,55 @@ class _DashboardUmkmScreenState extends State<DashboardUmkmScreen> {
           const HeaderBotanicalBackdrop(height: 250),
 
           SafeArea(
-            child:
-                service.memuat &&
-                    service.produkList.isEmpty &&
-                    service.pesananList.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : service.pesanError != null && service.produkList.isEmpty
-                ? TampilanError(
-                    pesan: service.pesanError!,
-                    onCobaLagi: () => service.muatSemua(),
-                  )
-                : IndexedStack(
-                    index: _tab,
-                    children: [
-                      _TabBeranda(
-                        service: service,
-                        onPindahTab: (i) => setState(() => _tab = i),
-                        onShowReviews: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => UlasanProdukScreen(
-                              umkmId: service.profile.idUmkm,
+            child: Column(
+              children: [
+                OfflineBanner(onRetry: () => service.muatSemua()),
+                Expanded(
+                  child:
+                      service.memuat &&
+                          service.produkList.isEmpty &&
+                          service.pesananList.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : service.pesanError != null &&
+                            service.produkList.isEmpty &&
+                            service.pesananList.isEmpty
+                      ? TampilanError(
+                          pesan: service.pesanError!,
+                          onCobaLagi: () => service.muatSemua(),
+                        )
+                      : IndexedStack(
+                          index: _tab,
+                          children: [
+                            _TabBeranda(
+                              service: service,
+                              onPindahTab: (i) => setState(() => _tab = i),
+                              onShowReviews: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => UlasanProdukScreen(
+                                    umkmId: service.profile.idUmkm,
+                                  ),
+                                ),
+                              ),
+                              onRefresh: _refresh,
+                              periodeBulanan: _pendapatanBulanan,
+                              onPilihPeriodeBulanan: (value) =>
+                                  setState(() => _pendapatanBulanan = value),
+                              onPindahCustomer: _switchToCustomer,
                             ),
-                          ),
+                            _TabProduk(
+                              service: service,
+                              kataKunci: _kataKunci,
+                              onCari: (v) => setState(() => _kataKunci = v),
+                              onRefresh: _refresh,
+                              onTambah: _tambahProduk,
+                            ),
+                            _TabPesanan(service: service, onRefresh: _refresh),
+                            const PengaturanScreen(isTab: true),
+                          ],
                         ),
-                        onRefresh: _refresh,
-                        periodeBulanan: _pendapatanBulanan,
-                        onPilihPeriodeBulanan: (value) =>
-                            setState(() => _pendapatanBulanan = value),
-                        onPindahCustomer: _switchToCustomer,
-                      ),
-                      _TabProduk(
-                        service: service,
-                        kataKunci: _kataKunci,
-                        onCari: (v) => setState(() => _kataKunci = v),
-                        onRefresh: _refresh,
-                        onTambah: _tambahProduk,
-                      ),
-                      _TabPesanan(service: service, onRefresh: _refresh),
-                      const PengaturanScreen(isTab: true),
-                    ],
-                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

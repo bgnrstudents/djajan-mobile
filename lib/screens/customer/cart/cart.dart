@@ -5,6 +5,7 @@ import '../../../models/order.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/cart_service.dart';
 import '../../../widgets/app_network_image.dart';
+import '../../../widgets/offline_banner.dart';
 import '../../../widgets/umkm_app_bar.dart';
 import '../../auth/login_screen.dart';
 import '../order/order_checkout_screen.dart';
@@ -248,6 +249,7 @@ class _CartScreenState extends State<CartScreen> {
 
   /// Memvalidasi login dan minimum PO sebelum membuka checkout.
   Future<void> _checkoutGroup(CartGroup group) async {
+    if (!ensureOnlineAction(context, actionLabel: 'Checkout pesanan')) return;
     final auth = context.read<AuthService>();
     if (!auth.isLoggedIn || !auth.isPelanggan) {
       await _showLoginRequiredSheet(group);

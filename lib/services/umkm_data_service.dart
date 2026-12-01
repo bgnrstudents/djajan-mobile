@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/umkm_seller_models.dart';
 import 'api_service.dart';
+import 'connectivity_service.dart';
+import 'local_database_service.dart';
 
 /// Sumber data tunggal untuk role UMKM.
 class UmkmDataService extends ChangeNotifier {
@@ -15,6 +17,7 @@ class UmkmDataService extends ChangeNotifier {
 
   bool _memuat = false;
   String? _pesanError;
+  bool _isFromCache = false;
 
   UmkmProfile get profile => _profile!;
   bool get sudahLogin => _profile != null;
@@ -23,6 +26,7 @@ class UmkmDataService extends ChangeNotifier {
   RingkasanDashboard get ringkasan => _ringkasan;
   bool get memuat => _memuat;
   String? get pesanError => _pesanError;
+  bool get isFromCache => _isFromCache;
 
   int get jumlahPoBaru =>
       _pesananList.where((p) => p.status == StatusPesanan.poBaru).length;
@@ -95,6 +99,7 @@ class UmkmDataService extends ChangeNotifier {
     _pesananList.clear();
     _ringkasan = const RingkasanDashboard();
     _pesanError = null;
+    _isFromCache = false;
     notifyListeners();
   }
 
@@ -143,11 +148,28 @@ class UmkmDataService extends ChangeNotifier {
       );
       _profile = UmkmProfile.fromJson(hasil[3] as Map<String, dynamic>);
       _pesanError = null;
-      
+      _isFromCache = false;
+
       // Validasi status pesanan menggunakan StatusPesananX
       _validatePesananStatus();
+
+      _saveDashboardToCache(
+        produk: hasil[0],
+        pesanan: hasil[1],
+        ringkasan: hasil[2],
+        profil: hasil[3],
+      );
     } on ApiException catch (e) {
-      _pesanError = e.pesan;
+      if (e.code == 'network_error') {
+        final loaded = await _loadDashboardFromCache();
+        if (loaded) {
+          _pesanError = null;
+        } else if (_produkList.isEmpty && _pesananList.isEmpty) {
+          _pesanError = e.pesan;
+        }
+      } else {
+        _pesanError = e.pesan;
+      }
     } catch (e) {
       _pesanError = 'Terjadi kesalahan: $e';
     } finally {
@@ -478,5 +500,78 @@ class UmkmDataService extends ChangeNotifier {
       'id_pesanan': idPesanan,
       'status': status.kodeDb,
     });
+  }
+
+  // ─── SQLite cache helpers ──────────────────────────────────────────
+
+  void _saveDashboardToCache({
+    required Object? produk,
+    required Object? pesanan,
+    required Object? ringkasan,
+    required Object? profil,
+  }) {
+    try {
+      final payload = jsonEncode({
+        'produk': produk,
+        'pesanan': pesanan,
+        'ringkasan': ringkasan,
+        'profil': profil,
+      });
+      LocalDatabaseService()
+          .cacheSet(LocalDatabaseService.cacheKeyUmkmDashboard, payload);
+    } catch (_) {}
+  }
+
+  Future<bool> _loadDashboardFromCache() async {
+    ConnectivityService().markOffline();
+    if (_produkList.isNotEmpty || _pesananList.isNotEmpty) {
+      _isFromCache = true;
+      return true;
+    }
+
+    final raw = await LocalDatabaseService()
+        .cacheGet(LocalDatabaseService.cacheKeyUmkmDashboard);
+    if (raw == null) return false;
+
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final rawProduk = data['produk'];
+      final rawPesanan = data['pesanan'];
+      final rawRingkasan = data['ringkasan'];
+      final rawProfil = data['profil'];
+
+      if (rawProduk is List) {
+        _produkList
+          ..clear()
+          ..addAll(
+            rawProduk
+                .whereType<Map>()
+                .map((e) => Produk.fromJson(Map<String, dynamic>.from(e))),
+          );
+      }
+      if (rawPesanan is List) {
+        _pesananList
+          ..clear()
+          ..addAll(
+            rawPesanan
+                .whereType<Map>()
+                .map((e) => Pesanan.fromJson(Map<String, dynamic>.from(e))),
+          );
+      }
+      if (rawRingkasan is Map) {
+        _ringkasan = RingkasanDashboard.fromJson(
+          Map<String, dynamic>.from(rawRingkasan),
+        );
+      }
+      if (rawProfil is Map) {
+        _profile = UmkmProfile.fromJson(
+          Map<String, dynamic>.from(rawProfil),
+        );
+      }
+      _isFromCache = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -7,8 +9,10 @@ import '../config/api_config.dart';
 
 import 'api_service.dart';
 import 'cart_service.dart';
+import 'connectivity_service.dart';
 import 'favorite_service.dart';
 import 'local_database_service.dart';
+import 'order_service.dart';
 
 enum AuthRole { pelanggan, umkm }
 
@@ -78,10 +82,46 @@ class AuthService extends ChangeNotifier {
       sessionData['role'] = roleName;
       return await _setSession(sessionData, logActivity: false);
     } on ApiException catch (error) {
-      if (error.code == 'network_error' || error.code == 'server_error') {
+      if (error.code == 'network_error') {
+        final offlineSession = await _restoreOfflineSession(token, roleName);
+        if (offlineSession != null) {
+          ConnectivityService().markOffline();
+          return offlineSession;
+        }
+        rethrow;
+      }
+      if (error.code == 'server_error') {
         rethrow;
       }
       await _clearSession();
+      return null;
+    }
+  }
+
+  Future<AuthSession?> _restoreOfflineSession(
+    String token,
+    String roleName,
+  ) async {
+    final raw = await LocalDatabaseService()
+        .cacheGet(LocalDatabaseService.cacheKeySession);
+    if (raw == null) return null;
+
+    try {
+      final sessionData = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      sessionData['token'] = token;
+      sessionData['role'] = roleName;
+      final role = roleName == AuthRole.umkm.name
+          ? AuthRole.umkm
+          : AuthRole.pelanggan;
+      _session = AuthSession(role: role, data: sessionData);
+      if (role == AuthRole.pelanggan) {
+        await CartService().loadForCustomer(
+          sessionData['id_pelanggan']?.toString() ?? '',
+        );
+      }
+      notifyListeners();
+      return _session;
+    } catch (_) {
       return null;
     }
   }
@@ -97,9 +137,14 @@ class AuthService extends ChangeNotifier {
       'no_telp': phone.trim(),
     }) as Map<String, dynamic>;
     if (_session != null) {
+      final merged = {..._session!.data, ...data};
       _session = AuthSession(
         role: _session!.role,
-        data: {..._session!.data, ...data},
+        data: merged,
+      );
+      await LocalDatabaseService().cacheSet(
+        LocalDatabaseService.cacheKeySession,
+        jsonEncode(merged),
       );
       notifyListeners();
     }
@@ -337,6 +382,8 @@ class AuthService extends ChangeNotifier {
             : 'pelanggan/logout';
         await ApiService.post(endpoint, {});
       }
+    } catch (_) {
+      // Logout lokal tetap berjalan meskipun server tidak dapat dijangkau.
     } finally {
       await LocalDatabaseService().logLogout(
         email: _session?.data['email']?.toString(),
@@ -346,6 +393,7 @@ class AuthService extends ChangeNotifier {
         await _googleSignIn.signOut();
       } catch (_) {}
       FavoriteService().clear();
+      OrderService().clear();
       await _clearSession();
     }
   }
@@ -378,6 +426,10 @@ class AuthService extends ChangeNotifier {
     ApiService.setToken(token);
     _session = AuthSession(role: role, data: data);
     await _saveSession(token, role, data: data);
+    await LocalDatabaseService().cacheSet(
+      LocalDatabaseService.cacheKeySession,
+      jsonEncode(data),
+    );
     await LocalDatabaseService().saveLoginSession(
       data,
       action: action,
@@ -420,6 +472,7 @@ class AuthService extends ChangeNotifier {
     await preferences.remove(_roleKey);
     await preferences.remove(_emailKey);
     await preferences.remove(_namaKey);
+    await LocalDatabaseService().clearPrivateCache();
     notifyListeners();
   }
 

@@ -12,6 +12,7 @@ import '../../services/receipt_pdf_service.dart';
 import '../../services/umkm_data_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/offline_banner.dart';
 import '../../widgets/order_delivery_map_card.dart';
 import '../customer/order/order_widgets.dart';
 
@@ -56,6 +57,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Future<void> _terima(Pesanan p) async {
+    if (!ensureOnlineAction(context, actionLabel: 'Menerima pesanan')) return;
     if (!_komitmenDicentang) {
       pesanGagal(
         context,
@@ -79,6 +81,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Future<void> _tolak(Pesanan p) async {
+    if (!ensureOnlineAction(context, actionLabel: 'Menolak pesanan')) return;
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -126,6 +129,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     Pesanan p,
     Future<String> Function(String) aksi,
   ) async {
+    if (!ensureOnlineAction(context, actionLabel: 'Mengubah status pesanan')) {
+      return;
+    }
     setState(() => _memproses = true);
     try {
       final pesan = await aksi(p.idPesanan);
