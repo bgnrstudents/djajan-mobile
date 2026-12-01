@@ -93,8 +93,7 @@ class OrderService extends ChangeNotifier {
 
   Future<String?> refreshPaymentStatus(String orderId) async {
     final order = _require(orderId);
-    final groupId = order.checkoutId ?? orderId;
-    final data = await ApiService.get('pesanan/saya/group/$groupId');
+    final data = await ApiService.get('pesanan/saya/$orderId');
     final paymentStatus = _effectivePaymentStatus(
       data['payment_status'],
       data['status_pembayaran'],
@@ -376,7 +375,7 @@ class OrderService extends ChangeNotifier {
 
     final now = DateTime.now();
     final backendOrderId =
-        (backendData['id_checkout'] ?? backendData['id_pesanan'] ?? '')
+        (backendData['id_pesanan'] ?? backendData['id_checkout'] ?? '')
             .toString();
     if (backendOrderId.isEmpty) {
       throw const OrderException('Server tidak mengembalikan nomor pesanan.');
@@ -410,7 +409,6 @@ class OrderService extends ChangeNotifier {
     final rawOrders = backendData['orders'];
     if (rawOrders is List && rawOrders.isNotEmpty && rawOrders.first is Map) {
       final firstOrderMap = Map<String, dynamic>.from(rawOrders.first as Map);
-      firstOrderMap['id_checkout'] ??= backendData['id_checkout'];
       firstOrderMap['qr_code_url'] ??= qrCodeUrl;
       firstOrderMap['payment_url'] ??= qrCodeUrl;
       firstOrderMap['qr_string'] ??= qrString;
@@ -423,7 +421,6 @@ class OrderService extends ChangeNotifier {
     } else {
       order = Order(
         id: backendOrderId,
-        checkoutId: backendOrderId,
         refId: backendOrderId,
         createdAt: now,
         vendors: vendors,
@@ -863,11 +860,7 @@ class OrderService extends ChangeNotifier {
   }
 
   Order _replace(Order updated) {
-    final i = _orders.indexWhere(
-      (o) =>
-          o.id == updated.id ||
-          (o.checkoutId != null && o.checkoutId == updated.checkoutId),
-    );
+    final i = _orders.indexWhere((o) => o.id == updated.id);
     if (i >= 0) {
       _orders[i] = updated;
     } else {
